@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "tabarchy",
-  "name": "Tabarchy",
+  "id": "tabanarchy",
+  "name": "Tabanarchy",
   "version": "0.1.0",
-  "author": "Tabarchy contributors",
+  "author": "Tabanarchy contributors",
   "description": "A macOS-style app switcher: hold Super, tap Tab",
   "kinds": [
     "service",
     "menu"
   ],
   "entryPoints": {
-    "service": "Tabarchy.qml",
+    "service": "Tabanarchy.qml",
     "menu": "Summon.qml"
   }
 }

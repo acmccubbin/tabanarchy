@@ -1,0 +1,7 @@
+# Weekly checks for newer GitHub Actions; each comes as a pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

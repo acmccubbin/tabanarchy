@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Named Tabanarchy.
+- Non-intrusive on a stock Omarchy: the only global bindings are Super+Tab, Super+Shift+Tab,
+  Alt+Tab and Alt+Shift+Tab (`TABANARCHY = { alt_tab = false }` leaves Alt+Tab alone). The keys
+  the strip uses while Super is held (Super+`, arrows, click, scroll) are a Hyprland submap that
+  exists only during a switch, so no other binding is unbound or recreated. The loader lines
+  check the plugin is there, so removing it can't break the Hyprland config.
 - First version: Super+Tab app switcher strip, Alt+Tab for the windows on this workspace,
   Super+` to switch between apps and windows while it is open.
 - A quick tap switches straight back without showing the strip; a second Tab shows it at once.
@@ -10,13 +16,13 @@
 - Apps with several windows show a count badge and, when selected, a second row under them with
   a preview of each window (newest first, title and workspace, a notch pointing at the app).
   Letting go on the app goes to its most recent window; on a window, to that window. Down/Up
-  move into and out of the row, Left/Right along it; Super+arrows are borrowed while switching.
+  move into and out of the row, Left/Right along it.
   A line under the row gives the full title of the window letting go switches to.
 - Hover selects only after the mouse moves, so a strip opening under a resting pointer keeps the
   keyboard's selection.
-- `tools/check-after-update.sh`, installed as an Omarchy post-update hook: silent unless the
+- `tools/tabanarchy-update-check`, installed as an Omarchy post-update hook: silent unless the
   plugin, its bindings, or the dock code it copies changed.
 - Mouse while switching: hover selects, a click switches (outside: closes), the wheel moves the
-  selection. Super+drag and Super+scroll are borrowed only during a switch.
+  selection.
 - Settings in the plugin's `shell.json` entry: `grouping`, `scope`, `workspaceGrouping`,
   `workspaceScope`, `revealDelay`.

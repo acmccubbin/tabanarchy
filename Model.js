@@ -1,6 +1,6 @@
 .pragma library
 
-// Tabarchy's switching logic, kept free of QML so it can be tested with node.
+// Tabanarchy's switching logic, kept free of QML so it can be tested with node.
 //
 // A window here is a plain object:
 //   { address, appId, key, title, workspaceId, workspaceName, monitorName,
@@ -24,7 +24,7 @@ function normalizeScope(value, fallback) {
 // The settings for one way of opening the switcher. "all" is Command-Tab,
 // "workspace" is Option-Tab. Each reads its own keys from the plugin's entry in
 // shell.json, then falls back to the defaults below.
-//   { "id": "tabarchy", "grouping": "app", "scope": "all",
+//   { "id": "tabanarchy", "grouping": "app", "scope": "all",
 //     "workspaceGrouping": "window", "workspaceScope": "workspace" }
 function settingsFor(mode, config) {
   var c = config || {}

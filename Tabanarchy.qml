@@ -9,15 +9,15 @@ import qs.Ui
 import "Model.js" as Model
 import "AppMatch.js" as AppMatch
 
-// Tabarchy: a macOS-style app switcher for the Omarchy shell.
+// Tabanarchy: a macOS-style app switcher for the Omarchy shell.
 //
 // Hold Super and tap Tab: a strip of running apps opens in the middle of the
 // screen, most recently used first, with the one used before this one
 // selected. Tab and Shift+Tab move along it, and letting go of Super switches.
 // Alt+Tab is the same strip limited to the windows on the current workspace.
 //
-// The key bindings live in hypr/tabarchy.lua and drive this service over
-// `omarchy-shell tabarchy <method>`. The modifier's release reaches it from
+// The key bindings live in hypr/tabanarchy.lua and drive this service over
+// `omarchy-shell tabanarchy <method>`. The modifier's release reaches it from
 // Hyprland too, so a quick tap that lets go before the strip opens still
 // switches.
 Item {
@@ -26,13 +26,13 @@ Item {
   property var shell: null
   property var manifest: null
 
-  readonly property string pluginId: "tabarchy"
+  readonly property string pluginId: "tabanarchy"
 
-  // Debug log to the shell journal while $XDG_RUNTIME_DIR/tabarchy-debug
-  // exists: journalctl --user -t omarchy-shell | grep tabarchy-dbg
+  // Debug log to the shell journal while $XDG_RUNTIME_DIR/tabanarchy-debug
+  // exists: journalctl --user -t omarchy-shell | grep tabanarchy-dbg
   property bool debug: false
   FileView {
-    path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/tabarchy-debug"
+    path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/tabanarchy-debug"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
@@ -40,7 +40,7 @@ Item {
     onLoadFailed: root.debug = false
   }
   function dbg(message) {
-    if (root.debug) console.log("tabarchy-dbg " + message + " t=" + Date.now())
+    if (root.debug) console.log("tabanarchy-dbg " + message + " t=" + Date.now())
   }
   readonly property var appLibrary: shell ? shell.appLibrary : null
 
@@ -429,28 +429,28 @@ Item {
     onTriggered: if (root.opened) root.revealed = true
   }
 
-  // The key bindings (hypr/tabarchy.lua) reach these through Hyprland's
-  // global dispatcher, hl.dsp.global("tabarchy:<name>"): no process per key
+  // The key bindings (hypr/tabanarchy.lua) reach these through Hyprland's
+  // global dispatcher, hl.dsp.global("tabanarchy:<name>"): no process per key
   // press, and the calls arrive in the order the keys were pressed.
-  GlobalShortcut { appid: "tabarchy"; name: "next-all"; description: "Tabarchy: next app"; onPressed: root.step("all", 1) }
-  GlobalShortcut { appid: "tabarchy"; name: "prev-all"; description: "Tabarchy: previous app"; onPressed: root.step("all", -1) }
-  GlobalShortcut { appid: "tabarchy"; name: "next-workspace"; description: "Tabarchy: next window on this workspace"; onPressed: root.step("workspace", 1) }
-  GlobalShortcut { appid: "tabarchy"; name: "prev-workspace"; description: "Tabarchy: previous window on this workspace"; onPressed: root.step("workspace", -1) }
-  GlobalShortcut { appid: "tabarchy"; name: "click"; description: "Tabarchy: click while switching"; onPressed: root.click() }
-  GlobalShortcut { appid: "tabarchy"; name: "expand"; description: "Tabarchy: down into the selected app's windows"; onPressed: root.moveInList(1) }
-  GlobalShortcut { appid: "tabarchy"; name: "collapse"; description: "Tabarchy: back up to the apps"; onPressed: root.moveInList(-1) }
-  GlobalShortcut { appid: "tabarchy"; name: "left"; description: "Tabarchy: previous window or app"; onPressed: root.across(-1) }
-  GlobalShortcut { appid: "tabarchy"; name: "right"; description: "Tabarchy: next window or app"; onPressed: root.across(1) }
-  GlobalShortcut { appid: "tabarchy"; name: "grave"; description: "Tabarchy: apps or windows while switching, else the Quake console"; onPressed: root.grave() }
+  GlobalShortcut { appid: "tabanarchy"; name: "next-all"; description: "Tabanarchy: next app"; onPressed: root.step("all", 1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "prev-all"; description: "Tabanarchy: previous app"; onPressed: root.step("all", -1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "next-workspace"; description: "Tabanarchy: next window on this workspace"; onPressed: root.step("workspace", 1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "prev-workspace"; description: "Tabanarchy: previous window on this workspace"; onPressed: root.step("workspace", -1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "click"; description: "Tabanarchy: click while switching"; onPressed: root.click() }
+  GlobalShortcut { appid: "tabanarchy"; name: "expand"; description: "Tabanarchy: down into the selected app's windows"; onPressed: root.moveInList(1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "collapse"; description: "Tabanarchy: back up to the apps"; onPressed: root.moveInList(-1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "left"; description: "Tabanarchy: previous window or app"; onPressed: root.across(-1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "right"; description: "Tabanarchy: next window or app"; onPressed: root.across(1) }
+  GlobalShortcut { appid: "tabanarchy"; name: "grave"; description: "Tabanarchy: apps or windows while switching"; onPressed: root.grave() }
   // Bound to the modifier's release. Both signals are taken (the dispatch from
   // a release bind may arrive as either); the second finds the strip closed.
-  GlobalShortcut { appid: "tabarchy"; name: "commit-all"; description: "Tabarchy: switch on Super release"; onPressed: root.commitFor("all"); onReleased: root.commitFor("all") }
-  GlobalShortcut { appid: "tabarchy"; name: "commit-workspace"; description: "Tabarchy: switch on Alt release"; onPressed: root.commitFor("workspace"); onReleased: root.commitFor("workspace") }
+  GlobalShortcut { appid: "tabanarchy"; name: "commit-all"; description: "Tabanarchy: switch on Super release"; onPressed: root.commitFor("all"); onReleased: root.commitFor("all") }
+  GlobalShortcut { appid: "tabanarchy"; name: "commit-workspace"; description: "Tabanarchy: switch on Alt release"; onPressed: root.commitFor("workspace"); onReleased: root.commitFor("workspace") }
 
   // The same over omarchy-shell, for scripts and testing:
-  //   omarchy-shell tabarchy next all | prev workspace | commit | status
+  //   omarchy-shell tabanarchy next all | prev workspace | commit | status
   ShellIpc {
-    target: "tabarchy"
+    target: "tabanarchy"
 
     function next(mode: string): void { root.step(mode, 1) }
     function prev(mode: string): void { root.step(mode, -1) }
@@ -489,7 +489,7 @@ Item {
     // fire after Tab was pressed during the hold. The strip itself stays
     // invisible until revealTimer, so a quick tap draws nothing.
     shown: root.opened
-    WlrLayershell.namespace: "tabarchy"
+    WlrLayershell.namespace: "tabanarchy"
 
     onShownChanged: if (shown) Qt.callLater(function() { keyCatcher.forceActiveFocus() })
     onContentRevealedChanged: if (contentRevealed) Qt.callLater(function() { keyCatcher.forceActiveFocus() })

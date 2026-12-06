@@ -1,14 +1,30 @@
-# Tabarchy
+# Tabanarchy
 
-*Tab-a-key.* A macOS-style app switcher for [Omarchy](https://omarchy.org): hold Super, tap Tab,
-let go.
+*Tab-anarchy.* A macOS-style app switcher for [Omarchy](https://omarchy.org): hold Super, tap
+Tab, let go.
 
-A strip of your running apps opens in the middle of the screen, most recently used first, with
-the app you were in before this one already selected. Keep tapping Tab to move along it, add
-Shift to go back, and let go of Super to switch. A quick Super+Tab goes straight back to the last
-app without the strip ever showing.
+Not affiliated with or endorsed by Omarchy or Apple.
 
-Icons come from the same place the Omarchy dock gets them, so an app looks the same in both.
+**Status: beta.** Tested on one laptop running Omarchy 4.6 with Hyprland 0.57.2. Reports from
+other setups are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## What it does
+
+- **Hold Super and tap Tab:** a strip of your running apps opens in the middle of the screen,
+  most recently used first, with the app you were in before this one already selected. Keep
+  tapping Tab to move along it, add Shift to go back, and let go of Super to switch.
+- **A quick Super+Tab** goes straight back to the last app, without the strip ever showing.
+- **Apps with several windows** show how many in a badge. Select one and a second row pops up
+  under it with a preview of each window, its title and its workspace, and a line with the full
+  title of the window you'd switch to. Letting go on the app goes to its most recent window;
+  letting go on a window goes to that one.
+- **The mouse works too:** hover over an app or window and let go of Super, or click it.
+- **Alt+Tab** is the same strip for the windows on the current workspace.
+- **Super+\`** while switching shows one icon per window instead of per app, and back.
+- Icons come from the same place the Omarchy dock gets them, so an app looks the same in both.
+  The selection follows your theme's accent colour.
+
+On a Mac keyboard running Omarchy, Super is ⌘ and Alt is Option.
 
 ## Keys
 
@@ -16,103 +32,145 @@ Icons come from the same place the Omarchy dock gets them, so an app looks the s
 |---|---|
 | Super+Tab / Super+Shift+Tab | Switch apps (every workspace, like macOS) |
 | Alt+Tab / Alt+Shift+Tab | Switch windows on this workspace only |
-| Super+` while switching | Show one icon per window instead of per app, and back |
+| *While the strip is open, Super still held:* | |
 | Tab / Shift+Tab or the scroll wheel | Move along the apps |
 | ↓ / ↑ | Down into the selected app's row of windows, and back up to the apps |
 | ← / → | Along the window row when in it, otherwise along the apps |
-| Hover, then let go | Switch to the app under the pointer |
+| ` | Apps or windows |
+| Hover, then let go | Switch to the app or window under the pointer |
 | Return or a click | Switch now |
 | Escape or a click outside | Close without switching |
 
-An app with more than one window shows how many in a badge. When it is selected, a second row
-pops up under it with a preview of each of its windows, newest first, with title and workspace.
-Letting go on the app switches to its most recent window; move onto a window (mouse, or ↓ then
-← / →) and let go to switch to that one instead. The selected app has an outline in the theme's
-accent colour; while a window is picked, the app keeps only the outline and the window carries
-the highlight, and a line under the row gives the full title of the window you'd switch to. A
-window that can't be captured (minimized out of sight) shows the app's icon.
+## What it changes in Omarchy
 
-While a Super+Tab switch is in progress, Super+arrows, Super+click and Super+scroll go to the
-strip instead of moving focus, dragging windows and changing workspace. They go back the moment
-you let go of Super.
+Tabanarchy is built to sit on top of a stock Omarchy and come off cleanly. It edits no Omarchy
+file and takes over only these keys:
 
-On a Mac keyboard running Omarchy, Super is ⌘ and Alt is Option.
+| Keys | Omarchy's default | With Tabanarchy |
+|---|---|---|
+| Super+Tab, Super+Shift+Tab | Next / previous workspace | Switch apps |
+| Alt+Tab, Alt+Shift+Tab | Cycle windows | Switch windows on this workspace (can be turned off, below) |
 
-Tabarchy replaces three Omarchy bindings: Super+Tab and Super+Shift+Tab (next and previous
-workspace) and Alt+Tab / Alt+Shift+Tab (cycle windows). Super+Ctrl+Tab (former workspace),
-Super+1–9 and Super+scroll still change workspace. Super+` still opens the Quake console when
-you aren't switching.
+Everything else stays as Omarchy has it, including your own bindings. Super+Ctrl+Tab (former
+workspace), Super+1–9 and Super+scroll still change workspace, and Super+\` is still the Quake
+console.
+
+**During a switch only**, while Super is held with the strip open, a Hyprland submap gives the
+strip Super+\`, Super+arrows, Super+click and Super+scroll. Your bindings for those keys aren't
+removed or changed, just set aside until you let go of Super.
+
+To keep Alt+Tab as Omarchy has it, put this line before the loader lines (see Install):
+
+```lua
+TABANARCHY = { alt_tab = false }
+```
+
+## Requirements
+
+- Omarchy 4.6 or later: the Quickshell-based Omarchy shell (plugins) and the Lua Hyprland
+  config (`~/.config/hypr/bindings.lua`).
+- Hyprland 0.57 or later.
 
 ## Install
 
-Tabarchy is an Omarchy shell plugin.
+1. Add the plugin and enable it:
 
-```bash
-omarchy plugin add https://github.com/<owner>/tabarchy --enable
-omarchy restart shell
-```
+   ```bash
+   omarchy plugin add https://github.com/<owner>/tabanarchy --enable
+   omarchy restart shell
+   ```
 
-Then load its key bindings from `~/.config/hypr/bindings.lua`:
+2. Load its key bindings: add these lines at the end of `~/.config/hypr/bindings.lua`. The check
+   keeps your Hyprland config loading even if the plugin is removed later.
 
-```lua
-dofile(os.getenv("HOME") .. "/.config/omarchy/plugins/tabarchy/hypr/tabarchy.lua")
-```
+   ```lua
+   local tabanarchy = os.getenv("HOME") .. "/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
+   local present = io.open(tabanarchy)
+   if present then present:close() dofile(tabanarchy) end
+   ```
 
-From a clone: `tools/install-local.sh` copies it into `~/.config/omarchy/plugins/tabarchy`,
-enables it, restarts the shell, and installs the post-update check below.
+   Hyprland reloads on save. `hyprctl configerrors` should print nothing.
 
-### After Omarchy updates
+3. Optional: have Omarchy check Tabanarchy after each update (see Good to know).
 
-`tools/check-after-update.sh`, installed as an Omarchy `post-update` hook
-(`~/.config/omarchy/hooks/post-update.d/tabarchy-check.hook`), runs after every
-`omarchy update`. It stays silent unless something is wrong, and then sends a desktop
-notification saying what. It checks that:
+   ```bash
+   omarchy hook install post-update ~/.config/omarchy/plugins/tabanarchy/tools/tabanarchy-update-check
+   ```
 
-- the plugin is still installed, valid, enabled and loaded;
-- the Super+Tab bindings are active;
-- the few pieces of Omarchy's dock code Tabarchy copies for app matching and icons are unchanged.
+Update with `omarchy plugin update tabanarchy`.
 
-Run it by hand at any time. It never fails the update.
-
-To remove it, delete the `dofile` line and run `omarchy plugin remove tabarchy` (or
-`tools/install-local.sh --remove`, which also removes the post-update check).
+From a clone instead: `tools/install-local.sh` copies the plugin into
+`~/.config/omarchy/plugins/tabanarchy`, enables it, restarts the shell and installs the update
+check. You still add the loader lines yourself.
 
 ## Settings
 
-In `~/.config/omarchy/shell.json`, on Tabarchy's entry in `plugins`:
+In `~/.config/omarchy/shell.json`, on Tabanarchy's entry in `plugins`:
 
 ```json
-{ "id": "tabarchy", "grouping": "app", "scope": "all",
-  "workspaceGrouping": "window", "workspaceScope": "workspace" }
+{ "id": "tabanarchy", "grouping": "app", "scope": "all",
+  "workspaceGrouping": "window", "workspaceScope": "workspace", "revealDelay": 250 }
 ```
 
 | Key | Values | Default | For |
 |---|---|---|---|
-| `grouping` | `app`, `window` | `app` | Super+Tab |
-| `scope` | `all`, `monitor`, `workspace` | `all` | Super+Tab |
+| `grouping` | `app`, `window` | `app` | Super+Tab: one icon per app or per window |
+| `scope` | `all`, `monitor`, `workspace` | `all` | Super+Tab: which windows it offers |
 | `workspaceGrouping` | `app`, `window` | `window` | Alt+Tab |
 | `workspaceScope` | `all`, `monitor`, `workspace` | `workspace` | Alt+Tab |
-| `revealDelay` | milliseconds, 0–2000 | `250` | How long the modifier is held before the strip shows |
+| `revealDelay` | milliseconds, 0–2000 | `250` | How long Super is held before the strip shows |
 
 Changes apply the next time the strip opens.
 
+## Good to know
+
+- **After Omarchy updates:** `tools/tabanarchy-update-check` checks that the plugin is still
+  installed, enabled and loaded, that the Super+Tab bindings are active, and that the few pieces
+  of Omarchy's dock code Tabanarchy copies (app matching and icons) haven't changed. As a
+  post-update hook it stays silent unless something is wrong, then sends a notification saying
+  what. It never fails the update. Run it by hand at any time.
+- **Previews** are stills taken when the window row appears. A window that can't be captured,
+  such as a minimized one, shows its app's icon.
+- **Minimized windows** (Omarchy's `special:minimized` workspace) are offered by Super+Tab, as
+  macOS offers minimized apps, and come back to the current workspace when chosen.
+
+## Uninstall
+
+1. Delete the loader lines (and any `TABANARCHY = …` line) from `~/.config/hypr/bindings.lua`.
+   Omarchy's own bindings are back at once.
+2. `omarchy plugin remove tabanarchy`
+3. If you installed the update check:
+   `rm ~/.config/omarchy/hooks/post-update.d/tabanarchy-update-check`
+
+`tools/install-local.sh --remove` does steps 2 and 3 for a copy it installed.
+
 ## How it works
 
-- `Tabarchy.qml` is a shell service. It keeps a focus history (seeded from Hyprland's at start),
-  builds the strip from Hyprland's windows, and shows it in an Omarchy overlay.
-- `hypr/tabarchy.lua` binds the keys. They reach the service through Hyprland's global
-  dispatcher (`hl.dsp.global("tabarchy:…")`), so a key press starts no process. While a switch is
-  in progress, a Hyprland timer watches the modifier with `hl.is_key_down` and switches the moment
-  it is let go, however short the tap. Hyprland's release binds and the strip's own key handler
-  are fallbacks.
-- It declares the `menu` kind to get the shell's icon library; `Summon.qml` is that kind's entry
-  point (`omarchy-shell shell summon tabarchy` opens the strip).
-- Scripts and testing: `omarchy-shell tabarchy next all|workspace`, `prev …`, `commit`,
-  `cancel`, `toggleGrouping`, `expand` / `collapse` (into and out of the window row), `left` /
-  `right`, `status`.
+- `Tabanarchy.qml` is a shell service. It keeps a focus history (seeded from Hyprland's at
+  start), builds the strip from Hyprland's windows, and shows it in an Omarchy overlay.
+- `hypr/tabanarchy.lua` binds the keys. They reach the service through Hyprland's global
+  dispatcher (`hl.dsp.global("tabanarchy:…")`), so a key press starts no process. While a switch
+  is in progress, a Hyprland timer watches the modifier with `hl.is_key_down`, switches the
+  moment it is let go, however short the tap, and leaves the submap. Hyprland's release binds
+  and the strip's own key handler are fallbacks.
+- It declares the `menu` kind to get the shell's icon library; `Summon.qml` is that kind's
+  entry point (`omarchy-shell shell summon tabanarchy` opens the strip).
+- Scripts and testing: `omarchy-shell tabanarchy next all|workspace`, `prev …`, `commit`,
+  `cancel`, `toggleGrouping`, `expand` / `collapse` (into and out of the window row),
+  `left` / `right`, `status`.
 
 Tests for the switching logic: `node tests/model.test.js`.
 
+## How it was made
+
+Written with substantial help from an AI coding assistant (Claude), under human direction and
+testing.
+
+## Contributing
+
+Reports and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see
+[SECURITY.md](SECURITY.md).
+
 ## License
 
-MIT. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

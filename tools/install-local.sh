@@ -8,11 +8,11 @@
 set -euo pipefail
 
 src=$(cd "$(dirname "$0")/.." && pwd)
-dest="$HOME/.config/omarchy/plugins/tabarchy"
+dest="$HOME/.config/omarchy/plugins/tabanarchy"
 
 if [[ ${1:-} == "--remove" ]]; then
-  omarchy plugin remove tabarchy --yes
-  rm -f "$HOME/.config/omarchy/hooks/post-update.d/tabarchy-check.hook"
+  omarchy plugin remove tabanarchy --yes
+  rm -f "$HOME/.config/omarchy/hooks/post-update.d/tabanarchy-update-check"
   exit 0
 fi
 
@@ -24,14 +24,14 @@ rsync -a --delete \
   "$src/" "$dest/"
 
 omarchy plugin validate "$dest"
-if ! jq -e '.plugins // [] | map(select(.id == "tabarchy")) | length > 0' "$HOME/.config/omarchy/shell.json" >/dev/null; then
-  omarchy plugin enable tabarchy
+if ! jq -e '.plugins // [] | map(select(.id == "tabanarchy")) | length > 0' "$HOME/.config/omarchy/shell.json" >/dev/null; then
+  omarchy plugin enable tabanarchy
 fi
 # A running service plugin isn't swapped out by hot reload.
 omarchy restart shell
 # After every omarchy update, check that it still works (silent unless not).
 hook_dir="$HOME/.config/omarchy/hooks/post-update.d"
 mkdir -p "$hook_dir"
-install -m 755 "$src/tools/check-after-update.sh" "$hook_dir/tabarchy-check.hook"
+install -m 755 "$src/tools/tabanarchy-update-check" "$hook_dir/tabanarchy-update-check"
 echo "Installed to $dest"
-echo "Installed the post-update check: $hook_dir/tabarchy-check.hook"
+echo "Installed the post-update check: $hook_dir/tabanarchy-update-check"

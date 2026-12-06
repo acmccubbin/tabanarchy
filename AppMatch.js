@@ -2,7 +2,7 @@
 
 // Matching a window to the app it belongs to, and the icon names to try for
 // it. Copied from Omarchy's dock (shell/plugins/dock/DockModel.js, MIT, see
-// THIRD_PARTY_NOTICES.md) so Tabarchy shows the same icon for a window as the
+// THIRD_PARTY_NOTICES.md) so Tabanarchy shows the same icon for a window as the
 // dock does. Keep these in step with the dock when Omarchy changes them.
 
 // Minimizing moves a window to this special workspace.
