@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Keep the project page (docs/) in step with the README and the code.
+
+    tools/sync-docs           rewrite the generated parts of docs/
+    tools/sync-docs --check   change nothing; exit 1 if anything is out of date (CI runs this)
+
+The README is the single source for what the page documents. Between
+<!-- sync:NAME --> and <!-- /sync:NAME --> markers, docs/index.html holds:
+
+    keys      the README's "Keys" table
+    changes   the README's "What it changes in Omarchy" table
+    alt-tab   the Lua line from that section that keeps Alt+Tab
+    install-1 .. install-3   the commands in the README's "Install" steps
+    settings  the README's "Settings" table
+    settings-json  the example entry above it
+
+and the page's demo runs the plugin's own code:
+
+    docs/site/model.js     Model.js (the switching logic), wrapped for the browser
+    docs/site/strings.js   i18n/en.json (the strip's own words)
+
+It also checks that the keys the README says Tabanarchy takes over are exactly
+the global bindings hypr/tabanarchy.lua makes.
+"""
+
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+README = ROOT / "README.md"
+PAGE = ROOT / "docs" / "index.html"
+MODEL = ROOT / "Model.js"
+STRINGS = ROOT / "i18n" / "en.json"
+LUA = ROOT / "hypr" / "tabanarchy.lua"
+SITE = ROOT / "docs" / "site"
+
+problems = []
+
+
+def section(markdown, heading):
+    """The text under a '## heading', up to the next '## '."""
+    match = re.search(r"^## " + re.escape(heading) + r"\s*$(.*?)(?=^## |\Z)", markdown, re.M | re.S)
+    if not match:
+        problems.append(f"README has no '## {heading}' section")
+        return ""
+    return match.group(1)
+
+
+def inline(text):
+    """The little Markdown the tables use: `code`, **bold**, *italic*, [links](url), \\` escapes."""
+    out = []
+    for i, part in enumerate(re.split(r"(`[^`]+`)", text.replace("\\`", "\x00"))):
+        if i % 2:
+            out.append("<code>" + html.escape(part[1:-1].replace("\x00", "`")) + "</code>")
+            continue
+        part = html.escape(part.replace("\x00", "`"), quote=False)
+        part = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", part)
+        part = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", part)
+        part = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', part)
+        out.append(part)
+    return "".join(out)
+
+
+def table(text, label):
+    """The first Markdown table in text, as the page's table markup."""
+    lines = [line.strip() for line in text.splitlines()]
+    start = next((i for i, line in enumerate(lines) if line.startswith("|")), None)
+    if start is None:
+        problems.append(f"README: no table in {label}")
+        return "", []
+    rows = []
+    for line in lines[start:]:
+        if not line.startswith("|"):
+            break
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip("|"))]
+        if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+            continue
+        rows.append(cells)
+    head, body = rows[0], rows[1:]
+    out = ['<div class="table-wrap"><table>']
+    out.append("  <tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr>")
+    for cells in body:
+        if len(cells) > 1 and not any(cells[1:]):
+            # A row with only its first cell filled is a sub-heading inside the table.
+            out.append(f'  <tr class="sub"><td colspan="{len(head)}">{inline(cells[0])}</td></tr>')
+        else:
+            out.append("  <tr>" + "".join(f"<td>{inline(c)}</td>" for c in cells) + "</tr>")
+    out.append("</table></div>")
+    return "\n".join(out), body
+
+
+def fences(text):
+    """The fenced code blocks in text, in order."""
+    return [m.group(1) for m in re.finditer(r"^\s*```[a-z]*\n(.*?)^\s*```", text, re.M | re.S)]
+
+
+def code(block):
+    lines = block.rstrip("\n").splitlines()
+    indent = min((len(l) - len(l.lstrip()) for l in lines if l.strip()), default=0)
+    return '<pre class="code"><code>' + html.escape("\n".join(l[indent:] for l in lines), quote=False) + "</code></pre>"
+
+
+def keys_of(cell):
+    """'Super+Tab, Super+Shift+Tab' -> {'SUPER+TAB', 'SUPER+SHIFT+TAB'}"""
+    return {re.sub(r"\s+", "", k).upper() for k in cell.split(",") if k.strip()}
+
+
+readme = README.read_text()
+generated = {}
+
+generated["keys"], _ = table(section(readme, "Keys"), "Keys")
+
+changes = section(readme, "What it changes in Omarchy")
+generated["changes"], change_rows = table(changes, "What it changes in Omarchy")
+blocks = fences(changes)
+if blocks:
+    generated["alt-tab"] = code(blocks[0])
+else:
+    problems.append("README: no Lua line in 'What it changes in Omarchy'")
+
+install = section(readme, "Install")
+for n, block in enumerate(fences(install)[:3], 1):
+    generated[f"install-{n}"] = code(block)
+
+settings = section(readme, "Settings")
+generated["settings"], _ = table(settings, "Settings")
+blocks = fences(settings)
+if blocks:
+    generated["settings-json"] = code(blocks[0])
+
+# The keys the README says it takes over, against the global binds the Lua makes.
+documented = set()
+for cells in change_rows:
+    documented |= keys_of(cells[0])
+lua = LUA.read_text()
+global_part = lua.split("hl.define_submap", 1)[0]
+bound = {re.sub(r"\s+", "", k).upper() for k in re.findall(r'rebind\("([^"]+)"', global_part)}
+if documented != bound:
+    problems.append(
+        "README 'What it changes in Omarchy' and hypr/tabanarchy.lua disagree: "
+        f"documented only {sorted(documented - bound)}, bound only {sorted(bound - documented)}"
+    )
+
+# The page's copies of the plugin's code.
+model = MODEL.read_text().replace(".pragma library", "", 1)
+names = re.findall(r"^function (\w+)\(", model, re.M)
+wanted_files = {
+    SITE / "model.js": (
+        "// Generated by tools/sync-docs from Model.js, the plugin's own switching logic. Don't edit.\n"
+        "const Model = (() => {\n" + model.strip() + "\n\nreturn { " + ", ".join(names) + " }\n})()\n"
+    ),
+    SITE / "strings.js": (
+        "// Generated by tools/sync-docs from i18n/en.json, the strip's own words. Don't edit.\n"
+        "const STRINGS = " + json.dumps(json.loads(STRINGS.read_text()), ensure_ascii=False, indent=2) + "\n"
+    ),
+}
+
+page = PAGE.read_text()
+new_page = page
+for name, content in generated.items():
+    pattern = re.compile(r"(<!-- sync:" + re.escape(name) + r" -->).*?(\s*<!-- /sync:" + re.escape(name) + r" -->)", re.S)
+    if not pattern.search(new_page):
+        problems.append(f"docs/index.html has no <!-- sync:{name} --> block")
+        continue
+    new_page = pattern.sub(lambda m: m.group(1) + "\n" + content + m.group(2), new_page)
+
+check = "--check" in sys.argv[1:]
+stale = []
+if new_page != page:
+    stale.append("docs/index.html")
+    if not check:
+        PAGE.write_text(new_page)
+for path, content in wanted_files.items():
+    if not path.exists() or path.read_text() != content:
+        stale.append(str(path.relative_to(ROOT)))
+        if not check:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+
+for problem in problems:
+    print("sync-docs: " + problem, file=sys.stderr)
+if check and stale:
+    print("sync-docs: out of date (run tools/sync-docs): " + ", ".join(stale), file=sys.stderr)
+if problems or (check and stale):
+    sys.exit(1)
+if not check:
+    print("sync-docs: " + (("updated " + ", ".join(stale)) if stale else "already up to date"))

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabanarchy: a macOS-style app switcher for Omarchy</title>
+<link rel="canonical" href="https://www.mccubbin.info/tabanarchy/">
+<meta name="description" content="Hold Super, tap Tab, let go: a macOS-style app switcher for Omarchy, with previews of each app's windows. A plugin for the Omarchy shell that edits no Omarchy file.">
+<meta name="color-scheme" content="dark">
+<!-- The repository, once it is public (shows the GitHub links); filled in by hand. -->
+<meta name="tabanarchy-repo" content="">
+<!-- The latest release; filled in from manifest.json when the page is published. -->
+<meta name="tabanarchy-version" content="">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="site/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tabanarchy: hold Super, tap Tab, let go">
+<meta property="og:description" content="A macOS-style app switcher for Omarchy, with previews of each app's windows. Try it in your browser.">
+<meta property="og:image" content="media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tabanarchy's switcher: a strip of app icons, and under the selected terminal a row of its three windows.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#">Tab<span>anarchy</span></a>
+  <nav>
+    <a href="#features">What it does</a>
+    <a href="#changes">What it changes</a>
+    <a href="#install">Install</a>
+    <a href="#docs">Docs</a>
+    <a href="#faq">FAQ</a>
+    <a id="repo" class="repo" href="#install" hidden>GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Hold Super. Tap Tab.<br class="phone-break"> <span class="grad">Let go.</span></h1>
+    <p class="lede">
+      Tabanarchy is a macOS-style app switcher for <a href="https://omarchy.org">Omarchy</a>. A strip
+      of your running apps, most recent first; a quick tap flips back to the last one, and an app
+      with several windows shows a preview of each, so you land on exactly the one you want.
+    </p>
+    <p class="fun"><b><i>Tab-anarchy:</i></b> a play on Omarchy, for everyone whose fingers still
+      reach for <kbd>⌘</kbd><kbd>Tab</kbd>. It's a free hobby project, made for the fun of it: no
+      company, no ads, nothing to buy, nothing collected.</p>
+    <ul class="badges">
+      <li>Free &amp; MIT licensed</li><li>Edits no Omarchy file</li><li>Takes four keys, nothing else</li><li>Undo by deleting three lines</li>
+    </ul>
+    <div class="cta">
+      <a class="button primary" href="#install">Install</a>
+      <a class="button repo-link" href="#install" hidden>GitHub</a>
+      <span class="try-note">&darr; The desktop below works: click it, hold <kbd>Space</kbd>, tap <kbd>Tab</kbd>.</span>
+      <span class="version" hidden>Latest: <a class="version-link" href="#">v<span class="version-number"></span></a></span>
+    </div>
+
+    <div class="screen" id="screen">
+      <div class="desk" id="desk" tabindex="0" role="application"
+        aria-label="A pretend desktop with Tabanarchy's switcher. Hold Space for the Super key and tap Tab.">
+        <div class="desk-bar">
+          <span class="desk-workspaces" id="workspaces" aria-label="Workspaces"></span>
+          <span class="desk-title" id="desk-title"></span>
+          <span class="desk-clock" aria-hidden="true">10:09</span>
+        </div>
+        <div class="desk-area" id="desk-area"></div>
+        <div class="switcher" id="switcher" hidden></div>
+        <p class="desk-start" id="desk-start">Click here, then hold <kbd>Space</kbd> and tap <kbd>Tab</kbd></p>
+      </div>
+    </div>
+    <div class="demo-keys">
+      <button id="super-key" class="key super" type="button" aria-pressed="false"
+        title="Tap to hold Super down, tap again to let go">Super</button>
+      <button id="tab-key" class="key tab" type="button">Tab</button>
+      <span class="demo-sep" aria-hidden="true"></span>
+      <div class="modes" role="group" aria-label="Which switcher">
+        <button class="chip mode" type="button" data-mode="all" aria-pressed="true">Super+Tab: every app</button>
+        <button class="chip mode" type="button" data-mode="workspace" aria-pressed="false">Alt+Tab: this workspace</button>
+      </div>
+    </div>
+    <p id="said" class="said" aria-live="polite">&nbsp;</p>
+
+    <ul class="hints">
+      <li><b>Hold <kbd>Space</kbd> and tap <kbd>Tab</kbd></b>: <kbd>Space</kbd> stands in for Super (<kbd>⌘</kbd> on a Mac keyboard), which your system keeps for itself. A quick tap flips straight back to the last app; keep holding and the strip appears.</li>
+      <li><b>Terminal has three windows</b> and Notes two: select one and its windows pop up underneath. <kbd>&darr;</kbd> steps into them, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> moves along, <kbd>&uarr;</kbd> goes back.</li>
+      <li><b>Use the mouse:</b> hover over an app or window and let go of <kbd>Space</kbd>, or click it. <kbd>`</kbd> shows one icon per window; <kbd>Esc</kbd> closes without switching.</li>
+      <li><b>No keyboard?</b> Tap <b>Super</b> to hold it down, tap <b>Tab</b>, and tap <b>Super</b> again to let go.</li>
+    </ul>
+    <p class="fine">Runs Tabanarchy's own switching code (<code>Model.js</code>) and its own words, so it
+      behaves like the real one. The apps and windows are made up.</p>
+  </section>
+
+  <section id="features">
+    <h2>What it does</h2>
+    <div class="cards">
+      <article><h3>The switcher you know</h3><p>Hold Super, tap Tab, let go. Most recently used first, with the app you came from already selected.</p></article>
+      <article><h3>A quick tap flips back</h3><p>Super+Tab and straight back to the last app, without the strip ever flashing up.</p></article>
+      <article><h3>See every window</h3><p>An app with several windows shows how many. Select it, and a preview of each window pops up underneath with its title and workspace.</p></article>
+      <article><h3>Mouse welcome</h3><p>Hover and let go, or click. Hover waits for the mouse to actually move, so a resting pointer never steals the selection.</p></article>
+      <article><h3>Every workspace</h3><p>Super+Tab goes to the app wherever it is, minimized windows included, like macOS. Alt+Tab sticks to this workspace.</p></article>
+      <article><h3>Looks like Omarchy</h3><p>Icons come from the same place the Omarchy dock gets them, and the selection follows your theme's accent colour.</p></article>
+      <article><h3>Out of your way</h3><p>It edits no Omarchy file and takes four keys. The keys it needs mid-switch are borrowed only while you hold Super.</p></article>
+      <article><h3>Checks itself</h3><p>An optional hook checks after every Omarchy update that Tabanarchy still works, and stays silent unless it doesn't.</p></article>
+    </div>
+  </section>
+
+  <section id="changes">
+    <h2>What it changes in Omarchy</h2>
+    <p class="intro-text">Tabanarchy is built to sit on top of a stock Omarchy and come off cleanly. It edits no Omarchy file and takes over only these keys:</p>
+    <!-- sync:changes -->
+<div class="table-wrap"><table>
+  <tr><th>Keys</th><th>Omarchy's default</th><th>With Tabanarchy</th></tr>
+  <tr><td>Super+Tab, Super+Shift+Tab</td><td>Next / previous workspace</td><td>Switch apps</td></tr>
+  <tr><td>Alt+Tab, Alt+Shift+Tab</td><td>Cycle windows</td><td>Switch windows on this workspace (can be turned off, below)</td></tr>
+</table></div>
+    <!-- /sync:changes -->
+    <div class="split changes-more">
+      <div>
+        <p>Everything else stays as Omarchy has it, <b>including your own bindings</b>. Super+Ctrl+Tab, Super+1&ndash;9 and Super+scroll still change workspace, and Super+<kbd>`</kbd> is still the Quake console.</p>
+        <p><b>During a switch only</b>, while Super is held with the strip open, a Hyprland submap gives the strip Super+<kbd>`</kbd>, Super+arrows, Super+click and Super+scroll. Your bindings for those keys aren't removed or changed, just set aside until you let go of Super.</p>
+      </div>
+      <div>
+        <p>To keep Alt+Tab as Omarchy has it, put this line before the loader lines:</p>
+        <!-- sync:alt-tab -->
+<pre class="code"><code>TABANARCHY = { alt_tab = false }</code></pre>
+        <!-- /sync:alt-tab -->
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p class="intro-text">Three steps, a couple of minutes, on Omarchy 4.6 or later (Hyprland 0.57 or later). Every step can be undone.</p>
+    <ol class="steps">
+      <li>
+        <h3>Add the plugin</h3>
+        <p>Omarchy's plugin command fetches it, checks it and switches it on.</p>
+        <div class="code-head"><span>terminal</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
+        <!-- sync:install-1 -->
+<pre class="code"><code>omarchy plugin add https://github.com/&lt;owner&gt;/tabanarchy --enable
+omarchy restart shell</code></pre>
+        <!-- /sync:install-1 -->
+        <p class="muted">Like every shell plugin, it runs inside Omarchy's shell as you, unsandboxed: read the code first if you like, as <code>omarchy plugin add</code> suggests.</p>
+      </li>
+      <li>
+        <h3>Load its keys</h3>
+        <p>Add these lines at the end of <code>~/.config/hypr/bindings.lua</code>. The check keeps your Hyprland config loading even if the plugin is removed later.</p>
+        <div class="code-head"><span>bindings.lua</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
+        <!-- sync:install-2 -->
+<pre class="code"><code>local tabanarchy = os.getenv("HOME") .. "/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
+local present = io.open(tabanarchy)
+if present then present:close() dofile(tabanarchy) end</code></pre>
+        <!-- /sync:install-2 -->
+        <p class="muted">Hyprland reloads on save; <code>hyprctl configerrors</code> should print nothing. Super+Tab now switches apps.</p>
+      </li>
+      <li>
+        <h3>Check it after updates <span class="opt">optional</span></h3>
+        <p>A post-update hook that checks the plugin, its keys, and the bits of Omarchy's code it borrows, and only says something if one has changed.</p>
+        <div class="code-head"><span>terminal</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
+        <!-- sync:install-3 -->
+<pre class="code"><code>omarchy hook install post-update ~/.config/omarchy/plugins/tabanarchy/tools/tabanarchy-update-check</code></pre>
+        <!-- /sync:install-3 -->
+      </li>
+    </ol>
+    <div class="callout">
+      <b>Changed your mind?</b> Delete the loader lines from <code>bindings.lua</code> and Omarchy's
+      own keys are back at once. Then <code>omarchy plugin remove tabanarchy</code>, and
+      <code>rm ~/.config/omarchy/hooks/post-update.d/tabanarchy-update-check</code> if you added the hook.
+    </div>
+  </section>
+
+  <section id="docs">
+    <h2>Reference</h2>
+    <p class="intro-text">Everything on one page, generated from the README, so the two always agree.</p>
+
+    <details class="ref" open>
+      <summary><h3>Keys</h3></summary>
+      <!-- sync:keys -->
+<div class="table-wrap"><table>
+  <tr><th>Keys</th><th>What it does</th></tr>
+  <tr><td>Super+Tab / Super+Shift+Tab</td><td>Switch apps (every workspace, like macOS)</td></tr>
+  <tr><td>Alt+Tab / Alt+Shift+Tab</td><td>Switch windows on this workspace only</td></tr>
+  <tr class="sub"><td colspan="2"><i>While the strip is open, Super still held:</i></td></tr>
+  <tr><td>Tab / Shift+Tab or the scroll wheel</td><td>Move along the apps</td></tr>
+  <tr><td>↓ / ↑</td><td>Down into the selected app's row of windows, and back up to the apps</td></tr>
+  <tr><td>← / →</td><td>Along the window row when in it, otherwise along the apps</td></tr>
+  <tr><td>`</td><td>Apps or windows</td></tr>
+  <tr><td>Hover, then let go</td><td>Switch to the app or window under the pointer</td></tr>
+  <tr><td>Return or a click</td><td>Switch now</td></tr>
+  <tr><td>Escape or a click outside</td><td>Close without switching</td></tr>
+</table></div>
+      <!-- /sync:keys -->
+      <p class="muted small">On a Mac keyboard running Omarchy, Super is <kbd>⌘</kbd> and Alt is <kbd>⌥</kbd> Option.</p>
+    </details>
+
+    <details class="ref" open>
+      <summary><h3>Settings</h3></summary>
+      <p>In <code>~/.config/omarchy/shell.json</code>, on Tabanarchy's entry in <code>plugins</code>:</p>
+      <!-- sync:settings-json -->
+<pre class="code"><code>{ "id": "tabanarchy", "grouping": "app", "scope": "all",
+  "workspaceGrouping": "window", "workspaceScope": "workspace", "revealDelay": 250 }</code></pre>
+      <!-- /sync:settings-json -->
+      <!-- sync:settings -->
+<div class="table-wrap"><table>
+  <tr><th>Key</th><th>Values</th><th>Default</th><th>For</th></tr>
+  <tr><td><code>grouping</code></td><td><code>app</code>, <code>window</code></td><td><code>app</code></td><td>Super+Tab: one icon per app or per window</td></tr>
+  <tr><td><code>scope</code></td><td><code>all</code>, <code>monitor</code>, <code>workspace</code></td><td><code>all</code></td><td>Super+Tab: which windows it offers</td></tr>
+  <tr><td><code>workspaceGrouping</code></td><td><code>app</code>, <code>window</code></td><td><code>window</code></td><td>Alt+Tab</td></tr>
+  <tr><td><code>workspaceScope</code></td><td><code>all</code>, <code>monitor</code>, <code>workspace</code></td><td><code>workspace</code></td><td>Alt+Tab</td></tr>
+  <tr><td><code>revealDelay</code></td><td>milliseconds, 0–2000</td><td><code>250</code></td><td>How long Super is held before the strip shows</td></tr>
+</table></div>
+      <!-- /sync:settings -->
+      <p class="muted small">Changes apply the next time the strip opens.</p>
+    </details>
+
+    <details class="ref">
+      <summary><h3>Scripts</h3></summary>
+      <p>The switcher answers on Omarchy's shell IPC, for scripts and for testing:</p>
+      <pre class="code"><code>omarchy-shell tabanarchy next all        # or: next workspace, prev all, prev workspace
+omarchy-shell tabanarchy expand          # down into the selected app's windows (collapse: back up)
+omarchy-shell tabanarchy left            # along the windows or apps (right: the other way)
+omarchy-shell tabanarchy commit          # switch now (cancel: close without switching)
+omarchy-shell tabanarchy status          # what's open and selected, as JSON</code></pre>
+    </details>
+  </section>
+
+  <section id="light" class="split">
+    <div>
+      <h2>Light on your system</h2>
+      <p>Nothing runs between switches. A key press reaches the plugin through Hyprland's own dispatcher, so it starts no process, and the little timer that watches for Super being let go runs only while you're switching.</p>
+      <p>Window previews are taken once, when an app's window row appears, and kept in memory only while it's on screen.</p>
+    </div>
+    <div class="callout">
+      <b>Your machine, your business.</b> Tabanarchy makes no network connections and writes no
+      files. It reads its settings from <code>shell.json</code> and the window list from Hyprland.
+      <p class="muted small">This page: no cookies, no analytics, no trackers, fonts served from here.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Does it need anything besides Omarchy?</summary>
+        <p>No. It's a plugin for the Omarchy shell (Omarchy 4.6 or later) and a few lines of Hyprland config. Everything it uses ships with Omarchy.</p></details>
+      <details><summary>I use Alt+Tab differently. Can I keep it?</summary>
+        <p>Yes: set <code>TABANARCHY = { alt_tab = false }</code> before the loader lines, and Alt+Tab stays exactly as Omarchy has it. See <a href="#changes">what it changes</a>.</p></details>
+      <details><summary>I've changed Super+arrows (or Super+click) myself. Will it undo that?</summary>
+        <p>No. Those keys go to the strip only while it's open with Super held, through a Hyprland submap, and your own bindings come back the moment you let go. Tabanarchy never removes or rewrites them.</p></details>
+      <details><summary>What about minimized windows and other monitors?</summary>
+        <p>Super+Tab offers minimized windows too and brings them back to the workspace you're on. It covers every workspace and monitor by default; the <code>scope</code> setting narrows it to this monitor or this workspace.</p></details>
+      <details><summary>Why does the demo use Space instead of Super?</summary>
+        <p>Your system keeps Super+Tab (and ⌘Tab on a Mac) for itself, so a web page never sees it. On Omarchy, it's the real Super key.</p></details>
+      <details><summary>Will an Omarchy update break it?</summary>
+        <p>It sticks to Omarchy's documented plugin interface and copies only a few small pieces of the dock's code (to find the same icons). The optional update check tells you if any of that changed. If the plugin can't load, the guarded loader lines simply skip it.</p></details>
+      <details><summary>Something broke. What now?</summary>
+        <p>Delete the loader lines from <code>bindings.lua</code> and you're back on Omarchy's keys. Then <code>journalctl --user -t omarchy-shell | grep -i tabanarchy</code> and <code>tools/tabanarchy-update-check</code> usually say why.</p></details>
+    </div>
+  </section>
+
+  <section id="about" class="split">
+    <div>
+      <h2>Free, open, and honest</h2>
+      <p><b>MIT licensed</b>, free to use, change and share. The code and the credits for everything it builds on are in the repository.</p>
+      <p><b>Built with AI, by a human.</b> Tabanarchy was written with substantial help from Claude, an AI coding assistant, under the direction of its author, who decided what it should do and tried every change by hand. The switching logic has automated tests too. AI made the code quick to write; it doesn't make it perfect. Read it, question it, and report what's wrong.</p>
+      <p><b>Status: beta.</b> Tested on one laptop running Omarchy 4.6 with Hyprland 0.57.2. Expect rough edges, and tell us about them.</p>
+    </div>
+    <div>
+      <h3>Standing on</h3>
+      <ul class="credits">
+        <li><a href="https://omarchy.org">Omarchy</a>: the system it plugs into. Tabanarchy finds icons the way Omarchy's dock does, with a few of its functions copied in (MIT).</li>
+        <li><a href="https://hypr.land">Hyprland</a> and <a href="https://quickshell.org">Quickshell</a>: the window manager and the shell toolkit underneath.</li>
+        <li>Fonts: <a href="https://github.com/rsms/inter">Inter</a> and <a href="https://github.com/JetBrains/JetBrainsMono">JetBrains Mono</a> (SIL Open Font License).</li>
+      </ul>
+      <p class="muted small">Not affiliated with or endorsed by Omarchy or Apple.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>
+    Tabanarchy &middot; MIT licensed &middot; written with Claude, under human direction and testing &middot;
+    <span class="version" hidden><a class="version-link" href="#">v<span class="version-number"></span></a> &middot; </span><a href="#">back to the switcher</a><span class="repo-foot" hidden> &middot; <a class="repo-link" href="#install">source on GitHub</a></span>
+  </p>
+</footer>
+
+<nav class="jump" aria-label="Page position" hidden>
+  <button type="button" class="jump-up" aria-label="Back to the top" title="Back to the top">&uarr;</button>
+  <button type="button" class="jump-down" aria-label="To the bottom" title="To the bottom">&darr;</button>
+</nav>
+
+<script src="site/model.js"></script>
+<script src="site/strings.js"></script>
+<script src="site/app.js"></script>
+</body>
+</html>

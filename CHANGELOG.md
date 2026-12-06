@@ -3,6 +3,9 @@
 ## 0.1.0 (unreleased)
 
 - Named Tabanarchy.
+- Project page (`docs/`) with a working demo driven by the plugin's own `Model.js` and strings.
+  `tools/sync-docs` fills its keys, settings and install steps from the README and checks the
+  README's list of taken-over keys against `hypr/tabanarchy.lua`; CI runs it with `--check`.
 - Non-intrusive on a stock Omarchy: the only global bindings are Super+Tab, Super+Shift+Tab,
   Alt+Tab and Alt+Shift+Tab (`TABANARCHY = { alt_tab = false }` leaves Alt+Tab alone). The keys
   the strip uses while Super is held (Super+`, arrows, click, scroll) are a Hyprland submap that

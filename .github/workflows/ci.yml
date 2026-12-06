@@ -36,3 +36,5 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends lua5.4 >/dev/null
           luac5.4 -p hypr/tabanarchy.lua
+      - name: Project page matches the README and the code
+        run: python3 tools/sync-docs --check
