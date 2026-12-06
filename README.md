@@ -17,9 +17,18 @@ Icons come from the same place the Omarchy dock gets them, so an app looks the s
 | Super+Tab / Super+Shift+Tab | Switch apps (every workspace, like macOS) |
 | Alt+Tab / Alt+Shift+Tab | Switch windows on this workspace only |
 | Super+` while switching | Show one icon per window instead of per app, and back |
-| ← / → | Move along the strip |
+| ← / → or the scroll wheel | Move along the strip |
+| ↓ / ↑ | Open the selected app into its windows, and back to apps |
+| Hover, then let go | Switch to the app under the pointer |
 | Return or a click | Switch now |
 | Escape or a click outside | Close without switching |
+
+An app with more than one window shows how many in a badge; ↓ lists them, newest first, with
+each window's title underneath. The selected app has an outline in the theme's accent colour.
+
+While a Super+Tab switch is in progress, Super+arrows, Super+click and Super+scroll go to the
+strip instead of moving focus, dragging windows and changing workspace. They go back the moment
+you let go of Super.
 
 On a Mac keyboard running Omarchy, Super is ⌘ and Alt is Option.
 
@@ -44,9 +53,23 @@ dofile(os.getenv("HOME") .. "/.config/omarchy/plugins/tabarchy/hypr/tabarchy.lua
 ```
 
 From a clone: `tools/install-local.sh` copies it into `~/.config/omarchy/plugins/tabarchy`,
-enables it and restarts the shell.
+enables it, restarts the shell, and installs the post-update check below.
 
-To remove it, delete the `dofile` line and run `omarchy plugin remove tabarchy`.
+### After Omarchy updates
+
+`tools/check-after-update.sh`, installed as an Omarchy `post-update` hook
+(`~/.config/omarchy/hooks/post-update.d/tabarchy-check.hook`), runs after every
+`omarchy update`. It stays silent unless something is wrong, and then sends a desktop
+notification saying what. It checks that:
+
+- the plugin is still installed, valid, enabled and loaded;
+- the Super+Tab bindings are active;
+- the few pieces of Omarchy's dock code Tabarchy copies for app matching and icons are unchanged.
+
+Run it by hand at any time. It never fails the update.
+
+To remove it, delete the `dofile` line and run `omarchy plugin remove tabarchy` (or
+`tools/install-local.sh --remove`, which also removes the post-update check).
 
 ## Settings
 
@@ -79,7 +102,7 @@ Changes apply the next time the strip opens.
 - It declares the `menu` kind to get the shell's icon library; `Summon.qml` is that kind's entry
   point (`omarchy-shell shell summon tabarchy` opens the strip).
 - Scripts and testing: `omarchy-shell tabarchy next all|workspace`, `prev …`, `commit`,
-  `cancel`, `toggleGrouping`, `status`.
+  `cancel`, `toggleGrouping`, `expand`, `collapse`, `status`.
 
 Tests for the switching logic: `node tests/model.test.js`.
 

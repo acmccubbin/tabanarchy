@@ -32,18 +32,19 @@ end
 -- modifier being let go instead.
 local key_state_works = false
 
--- Super + mouse belongs to Hyprland (drag to move a window, scroll to change
--- workspace), so a click on the strip would never reach it. While a Super + Tab
--- switch is in progress these binds hand the mouse to the strip instead (click
--- switches, scroll moves the selection), the way Omarchy's slurp picker borrows
--- Tab (bindings/utilities.lua). They are re-made here with handles so each
--- pair can be flipped; descriptions and actions match Omarchy's own
+-- Super + mouse and Super + arrows belong to Hyprland (drag a window, scroll
+-- workspaces, move focus), so with Super held they would never reach the strip.
+-- While a Super + Tab switch is in progress these binds hand them to the strip
+-- instead (click switches, scroll and Left/Right move the selection, Down opens
+-- an app into its windows, Up goes back), the way Omarchy's slurp picker
+-- borrows Tab (bindings/utilities.lua). They are re-made here with handles so
+-- each pair can be flipped; descriptions and actions match Omarchy's own
 -- (bindings/tiling.lua).
 local function alive(keybind)
   return keybind ~= nil and tostring(keybind) ~= "HL.Keybind(expired)"
 end
 
-local mouse_pairs = {}
+local borrowed = {}
 local function borrow(keys, normal, normal_options, during, description)
   hl.unbind(keys)
   local pair = {
@@ -53,7 +54,7 @@ local function borrow(keys, normal, normal_options, during, description)
   if alive(pair.during) then
     pair.during:set_enabled(false)
   end
-  table.insert(mouse_pairs, pair)
+  table.insert(borrowed, pair)
 end
 
 borrow("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move window" },
@@ -62,9 +63,17 @@ borrow("SUPER + mouse_down", hl.dsp.focus({ workspace = "m+1" }), { description 
   shortcut("next-all"), "Tabarchy: scroll the strip while switching")
 borrow("SUPER + mouse_up", hl.dsp.focus({ workspace = "m-1" }), { description = "Scroll active workspace backward" },
   shortcut("prev-all"), "Tabarchy: scroll the strip while switching")
+borrow("SUPER + LEFT", hl.dsp.focus({ direction = "l" }), { description = "Focus on left window" },
+  shortcut("prev-all"), "Tabarchy: previous in the strip while switching")
+borrow("SUPER + RIGHT", hl.dsp.focus({ direction = "r" }), { description = "Focus on right window" },
+  shortcut("next-all"), "Tabarchy: next in the strip while switching")
+borrow("SUPER + UP", hl.dsp.focus({ direction = "u" }), { description = "Focus on above window" },
+  shortcut("collapse"), "Tabarchy: back to apps while switching")
+borrow("SUPER + DOWN", hl.dsp.focus({ direction = "d" }), { description = "Focus on below window" },
+  shortcut("expand"), "Tabarchy: show an app's windows while switching")
 
-local function lend_mouse(on)
-  for _, pair in ipairs(mouse_pairs) do
+local function lend(on)
+  for _, pair in ipairs(borrowed) do
     if alive(pair.normal) and alive(pair.during) then
       pair.normal:set_enabled(not on)
       pair.during:set_enabled(on)
@@ -82,12 +91,12 @@ local watcher
 watcher = hl.timer(function()
   if not watching then
     watcher:set_enabled(false)
-    lend_mouse(false)
+    lend(false)
   elseif not any_down(MODIFIER_KEYS[watching]) then
     local mode = watching
     watching = nil
     watcher:set_enabled(false)
-    lend_mouse(false)
+    lend(false)
     hl.dispatch(shortcut("commit-" .. mode))
   end
 end, { timeout = 10, type = "repeat" })
@@ -110,7 +119,7 @@ local function switch(mode, name)
       watching = mode
       watcher:set_enabled(true)
       if mode == "all" then
-        lend_mouse(true)
+        lend(true)
       end
     end
   end

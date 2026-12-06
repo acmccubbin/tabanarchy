@@ -120,6 +120,18 @@ function indexAfterRegroup(entries, previous) {
   return 0
 }
 
+// An app's windows as entries of their own, most recent first, for opening an
+// app in the strip (Down) to pick one of its windows, as macOS does. The
+// selection starts on the most recent window that isn't the focused one, so a
+// second app window is one key away.
+function windowEntries(item, activeAddress) {
+  var windows = item && item.windows ? item.windows.slice() : []
+  windows.sort(compareRecency)
+  var entries = windows.map(function(w) { return { key: w.key, windows: [w], title: w.title || "" } })
+  var start = entries.length > 1 && entries[0].windows[0].address === activeAddress ? 1 : 0
+  return { entries: entries, index: entries.length ? start : -1 }
+}
+
 // The focus history, most recent first, as window addresses. Hyprland's own
 // focusHistoryID (0 = focused) seeds it at startup.
 function seedHistory(clients) {

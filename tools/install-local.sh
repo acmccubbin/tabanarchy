@@ -1,7 +1,8 @@
 #!/bin/bash
 # Copy the plugin into the Omarchy shell's plugin folder.
 #   tools/install-local.sh          install or update
-#   tools/install-local.sh --remove remove it (the key bindings line stays; see README)
+#   tools/install-local.sh --remove remove it and its post-update check (the key
+#                                   bindings line stays; see README)
 # The shell loads plugins at login, so this copies rather than symlinks: the
 # plugin then works whether or not the folder it came from is reachable.
 set -euo pipefail
@@ -11,6 +12,7 @@ dest="$HOME/.config/omarchy/plugins/tabarchy"
 
 if [[ ${1:-} == "--remove" ]]; then
   omarchy plugin remove tabarchy --yes
+  rm -f "$HOME/.config/omarchy/hooks/post-update.d/tabarchy-check.hook"
   exit 0
 fi
 
@@ -27,4 +29,9 @@ if ! jq -e '.plugins // [] | map(select(.id == "tabarchy")) | length > 0' "$HOME
 fi
 # A running service plugin isn't swapped out by hot reload.
 omarchy restart shell
+# After every omarchy update, check that it still works (silent unless not).
+hook_dir="$HOME/.config/omarchy/hooks/post-update.d"
+mkdir -p "$hook_dir"
+install -m 755 "$src/tools/check-after-update.sh" "$hook_dir/tabarchy-check.hook"
 echo "Installed to $dest"
+echo "Installed the post-update check: $hook_dir/tabarchy-check.hook"

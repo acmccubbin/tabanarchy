@@ -101,5 +101,15 @@ test("addresses normalize, junk is rejected", () => {
   assert.strictEqual(M.normalizeAddress(""), "")
 })
 
+test("opening an app lists its windows, skipping the focused one", () => {
+  const apps = M.buildEntries(windows, "app", "all", here)
+  const chrome = M.windowEntries(apps[0], "0xa2")
+  eq(chrome.entries.map(x => x.windows[0].address), ["0xa2", "0xa1"])
+  assert.strictEqual(chrome.index, 1)
+  assert.strictEqual(M.windowEntries(apps[0], "0xb1").index, 0)
+  assert.strictEqual(M.windowEntries(apps[1], "0xb1").index, 0)     // a single window stays selected
+  assert.strictEqual(M.windowEntries(null, "").index, -1)
+})
+
 console.log(failures ? failures + " failed" : "all passed")
 process.exit(failures ? 1 : 0)

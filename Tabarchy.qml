@@ -214,6 +214,16 @@ Item {
   property int selectedIndex: -1
   readonly property var selectedEntry: selectedIndex >= 0 && selectedIndex < entries.length ? entries[selectedIndex] : null
 
+  // An app opened into its windows (Down), and the app strip to go back to (Up).
+  property bool expanded: false
+  property var appEntries: []
+  property int appIndex: -1
+  readonly property bool showingWindows: root.grouping === "window" || root.expanded
+
+  // The selected tile's outline and fill: the theme's accent, as Omarchy's
+  // background picker marks its selection.
+  readonly property color highlight: Commons.Color.accent
+
   function rebuild(keepSelection) {
     var previous = keepSelection ? root.selectedEntry : null
     root.entries = Model.buildEntries(root.windowsSnapshot, root.grouping, root.scope, root.here())
@@ -247,8 +257,34 @@ Item {
     revealTimer.restart()
   }
 
+  function expand() {
+    var item = root.selectedEntry
+    if (!root.opened || root.expanded || root.grouping !== "app" || !item || item.windows.length < 2) return
+    var opened = Model.windowEntries(item, root.activeAddress)
+    root.appEntries = root.entries
+    root.appIndex = root.selectedIndex
+    root.expanded = true
+    root.hoveredIndex = -1
+    root.pointerOrigin = null
+    root.entries = opened.entries
+    root.selectedIndex = opened.index
+    revealTimer.stop()
+    root.revealed = true
+  }
+
+  function collapse() {
+    if (!root.opened || !root.expanded) return
+    root.expanded = false
+    root.hoveredIndex = -1
+    root.pointerOrigin = null
+    root.entries = root.appEntries
+    root.selectedIndex = root.appIndex
+    root.appEntries = []
+  }
+
   function toggleGrouping() {
     if (!root.opened) return
+    root.collapse()
     root.grouping = root.grouping === "app" ? "window" : "app"
     root.rebuild(true)
   }
@@ -277,6 +313,20 @@ Item {
   // strip (Hyprland's drag bind has it), so the bindings send it here instead.
   property int hoveredIndex: -1
 
+  // Hover selects only once the mouse moves. A strip that opens (or an app that
+  // opens into its windows) under a resting pointer must not take the selection
+  // from the keyboard.
+  property var pointerOrigin: null
+  function pointerMovedTo(index, point) {
+    if (!root.pointerOrigin) {
+      root.pointerOrigin = { x: point.x, y: point.y }
+      return
+    }
+    if (Math.abs(point.x - root.pointerOrigin.x) + Math.abs(point.y - root.pointerOrigin.y) < Style.space(4)) return
+    root.hoveredIndex = index
+    root.selectedIndex = index
+  }
+
   function click() {
     if (!root.opened) return
     if (root.revealed && root.hoveredIndex >= 0 && root.hoveredIndex < root.entries.length) {
@@ -302,6 +352,10 @@ Item {
     root.windowsSnapshot = []
     root.selectedIndex = -1
     root.hoveredIndex = -1
+    root.pointerOrigin = null
+    root.expanded = false
+    root.appEntries = []
+    root.appIndex = -1
   }
 
   // As the dock does it: a minimized window first comes back to the workspace
@@ -347,6 +401,8 @@ Item {
   GlobalShortcut { appid: "tabarchy"; name: "next-workspace"; description: "Tabarchy: next window on this workspace"; onPressed: root.step("workspace", 1) }
   GlobalShortcut { appid: "tabarchy"; name: "prev-workspace"; description: "Tabarchy: previous window on this workspace"; onPressed: root.step("workspace", -1) }
   GlobalShortcut { appid: "tabarchy"; name: "click"; description: "Tabarchy: click while switching"; onPressed: root.click() }
+  GlobalShortcut { appid: "tabarchy"; name: "expand"; description: "Tabarchy: show the selected app's windows"; onPressed: root.expand() }
+  GlobalShortcut { appid: "tabarchy"; name: "collapse"; description: "Tabarchy: back to apps"; onPressed: root.collapse() }
   GlobalShortcut { appid: "tabarchy"; name: "grave"; description: "Tabarchy: apps or windows while switching, else the Quake console"; onPressed: root.grave() }
   // Bound to the modifier's release. Both signals are taken (the dispatch from
   // a release bind may arrive as either); the second finds the strip closed.
@@ -363,12 +419,15 @@ Item {
     function commit(): void { root.commit() }
     function cancel(): void { root.cancel() }
     function toggleGrouping(): void { root.toggleGrouping() }
+    function expand(): void { root.expand() }
+    function collapse(): void { root.collapse() }
     function status(): string {
       return JSON.stringify({
         opened: root.opened,
         revealed: root.revealed,
         mode: root.mode,
         grouping: root.grouping,
+        expanded: root.expanded,
         scope: root.scope,
         selectedIndex: root.selectedIndex,
         entries: root.entries.map(function(e) {
@@ -413,6 +472,8 @@ Item {
         if (key === Qt.Key_Escape) root.cancel()
         else if (key === Qt.Key_Right || key === Qt.Key_Tab) root.step(root.mode, 1)
         else if (key === Qt.Key_Left || key === Qt.Key_Backtab) root.step(root.mode, -1)
+        else if (key === Qt.Key_Down) root.expand()
+        else if (key === Qt.Key_Up) root.collapse()
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) root.commit()
         else return
         event.accepted = true
@@ -461,15 +522,21 @@ Item {
           width: overlay.tile
           height: overlay.tile
 
+          // The selection: a solid outline in the accent over a tint of it, so
+          // it reads at a glance over any wallpaper. No animation: it moves
+          // with every key press.
           Rectangle {
             anchors.fill: parent
             anchors.margins: Style.space(2)
             radius: Math.max(Style.cornerRadius * 1.5, Style.space(14))
-            color: tile.selected ? Commons.Color.menu.selectedBackground : "transparent"
+            color: tile.selected ? Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.22) : "transparent"
+            border.width: tile.selected ? Style.space(3) : 0
+            border.color: root.highlight
           }
 
           Image {
             anchors.centerIn: parent
+            scale: tile.selected ? 1.08 : 1
             width: overlay.iconSize
             height: overlay.iconSize
             sourceSize.width: overlay.iconSize * 2
@@ -494,12 +561,36 @@ Item {
             opacity: 0.6
           }
 
+          // How many windows an app has, when more than one: Down shows them.
+          Rectangle {
+            readonly property int count: tile.modelData.windows.length
+            visible: !root.showingWindows && count > 1
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Style.space(8)
+            height: Style.space(20)
+            width: Math.max(height, countText.implicitWidth + Style.space(10))
+            radius: height / 2
+            color: root.highlight
+            Text {
+              id: countText
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: Commons.I18n.formatNumber(parent.count)
+              color: Commons.Color.popups.background
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              font.bold: true
+            }
+          }
+
           MouseArea {
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: {
-              root.hoveredIndex = tile.index
-              root.selectedIndex = tile.index
+            onEntered: root.hoveredIndex = tile.index
+            onPositionChanged: function(mouse) {
+              var p = mapToItem(null, mouse.x, mouse.y)
+              root.pointerMovedTo(tile.index, p)
             }
             onExited: if (root.hoveredIndex === tile.index) root.hoveredIndex = -1
             onClicked: {
@@ -526,7 +617,7 @@ Item {
           var item = root.selectedEntry
           if (!item) return ""
           var name = root.nameFor(item)
-          if (root.grouping === "window") {
+          if (root.showingWindows) {
             var title = item.windows[0].title
             return title && title !== name ? strings.t("label.window").arg(name).arg(title) : name
           }
