@@ -1,0 +1,30 @@
+#!/bin/bash
+# Copy the plugin into the Omarchy shell's plugin folder.
+#   tools/install-local.sh          install or update
+#   tools/install-local.sh --remove remove it (the key bindings line stays; see README)
+# The shell loads plugins at login, so this copies rather than symlinks: the
+# plugin then works whether or not the folder it came from is reachable.
+set -euo pipefail
+
+src=$(cd "$(dirname "$0")/.." && pwd)
+dest="$HOME/.config/omarchy/plugins/tabarchy"
+
+if [[ ${1:-} == "--remove" ]]; then
+  omarchy plugin remove tabarchy --yes
+  exit 0
+fi
+
+mkdir -p "$dest"
+rsync -a --delete \
+  --include='/manifest.json' --include='/*.qml' --include='/*.js' \
+  --include='/i18n/***' --include='/hypr/***' --include='/LICENSE' --include='/README.md' \
+  --exclude='*' \
+  "$src/" "$dest/"
+
+omarchy plugin validate "$dest"
+if ! jq -e '.plugins // [] | map(select(.id == "tabarchy")) | length > 0' "$HOME/.config/omarchy/shell.json" >/dev/null; then
+  omarchy plugin enable tabarchy
+fi
+# A running service plugin isn't swapped out by hot reload.
+omarchy restart shell
+echo "Installed to $dest"

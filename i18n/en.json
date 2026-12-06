@@ -1,0 +1,4 @@
+{
+  "label.window": "%1 — %2",
+  "label.appWindows": { "one": "%1 · %2 window", "other": "%1 · %2 windows" }
+}
