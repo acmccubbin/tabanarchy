@@ -214,11 +214,23 @@ Item {
   property int selectedIndex: -1
   readonly property var selectedEntry: selectedIndex >= 0 && selectedIndex < entries.length ? entries[selectedIndex] : null
 
-  // An app opened into its windows (Down), and the app strip to go back to (Up).
-  property bool expanded: false
-  property var appEntries: []
-  property int appIndex: -1
-  readonly property bool showingWindows: root.grouping === "window" || root.expanded
+  readonly property bool showingWindows: root.grouping === "window"
+
+  // The window list that pops up under a selected app with more than one
+  // window, newest first. windowIndex is the row picked in it, or -1 for the
+  // app itself (letting go then switches to its most recent window).
+  readonly property var listedWindows: {
+    var item = root.selectedEntry
+    if (root.grouping !== "app" || !item || item.windows.length < 2) return []
+    return Model.windowEntries(item, root.activeAddress).entries.map(function(e) { return e.windows[0] })
+  }
+  property int windowIndex: -1
+  onSelectedIndexChanged: root.windowIndex = -1
+  readonly property var selectedWindow: {
+    if (root.windowIndex >= 0 && root.windowIndex < root.listedWindows.length) return root.listedWindows[root.windowIndex]
+    var item = root.selectedEntry
+    return item && item.windows.length ? item.windows[0] : null
+  }
 
   // The selected tile's outline and fill: the theme's accent, as Omarchy's
   // background picker marks its selection.
@@ -257,34 +269,28 @@ Item {
     revealTimer.restart()
   }
 
-  function expand() {
-    var item = root.selectedEntry
-    if (!root.opened || root.expanded || root.grouping !== "app" || !item || item.windows.length < 2) return
-    var opened = Model.windowEntries(item, root.activeAddress)
-    root.appEntries = root.entries
-    root.appIndex = root.selectedIndex
-    root.expanded = true
-    root.hoveredIndex = -1
-    root.pointerOrigin = null
-    root.entries = opened.entries
-    root.selectedIndex = opened.index
+  // Left and Right: along the window row while in it, otherwise along the apps.
+  function across(direction) {
+    if (!root.opened) return
+    if (root.windowIndex >= 0 && root.listedWindows.length) {
+      root.windowIndex = Model.wrap(root.windowIndex, direction, root.listedWindows.length)
+      return
+    }
+    root.step(root.mode, direction)
+  }
+
+  // Down and Up move into and out of the window row (Model.windowStep).
+  function moveInList(direction) {
+    var count = root.listedWindows.length
+    if (!root.opened || count === 0) return
+    var start = Model.windowEntries(root.selectedEntry, root.activeAddress).index
+    root.windowIndex = Model.windowStep(root.windowIndex, direction, count, start)
     revealTimer.stop()
     root.revealed = true
   }
 
-  function collapse() {
-    if (!root.opened || !root.expanded) return
-    root.expanded = false
-    root.hoveredIndex = -1
-    root.pointerOrigin = null
-    root.entries = root.appEntries
-    root.selectedIndex = root.appIndex
-    root.appEntries = []
-  }
-
   function toggleGrouping() {
     if (!root.opened) return
-    root.collapse()
     root.grouping = root.grouping === "app" ? "window" : "app"
     root.rebuild(true)
   }
@@ -300,39 +306,70 @@ Item {
   function commit() {
     root.dbg("commit opened=" + root.opened + " index=" + root.selectedIndex)
     if (!root.opened) return
-    var item = root.selectedEntry
+    var window = root.selectedWindow
     root.close()
-    if (item && item.windows.length) root.bringForward(item.windows[0])
+    if (window) root.bringForward(window)
   }
 
   function cancel() {
     root.close()
   }
 
-  // The tile under the pointer, or -1. A click with Super held never reaches the
-  // strip (Hyprland's drag bind has it), so the bindings send it here instead.
+  // The tile or window row under the pointer, or -1. A click with Super held
+  // never reaches the strip (Hyprland's drag bind has it), so the bindings send
+  // it here instead.
   property int hoveredIndex: -1
+  property int hoveredRow: -1
 
-  // Hover selects only once the mouse moves. A strip that opens (or an app that
-  // opens into its windows) under a resting pointer must not take the selection
-  // from the keyboard.
-  property var pointerOrigin: null
-  function pointerMovedTo(index, point) {
-    if (!root.pointerOrigin) {
-      root.pointerOrigin = { x: point.x, y: point.y }
-      return
-    }
-    if (Math.abs(point.x - root.pointerOrigin.x) + Math.abs(point.y - root.pointerOrigin.y) < Style.space(4)) return
+  // Hover selects only when the mouse really moves. The strip, or a window list,
+  // that appears under a resting pointer must not take the selection from the
+  // keyboard: Qt reports the pointer there without it having moved.
+  // When the strip appears, Qt can first report the pointer where it was when
+  // the strip last closed and only then where it is, which looks like a move.
+  // So hover is armed a moment after the strip shows, and then needs a move.
+  property var lastPointer: null
+  property bool hoverArmed: false
+  onRevealedChanged: {
+    root.hoverArmed = false
+    if (root.revealed) hoverArm.restart()
+    else hoverArm.stop()
+  }
+  Timer {
+    id: hoverArm
+    interval: 150
+    onTriggered: root.hoverArmed = true
+  }
+  function pointerMoved(point) {
+    var last = root.lastPointer
+    root.lastPointer = { x: point.x, y: point.y }
+    var moved = !!last && Math.abs(point.x - last.x) + Math.abs(point.y - last.y) >= 1
+    root.dbg("pointer " + Math.round(point.x) + "," + Math.round(point.y) + " moved=" + moved + " armed=" + root.hoverArmed)
+    return moved && root.hoverArmed
+  }
+  function pointerOnTile(index, point) {
+    if (!root.pointerMoved(point)) return
     root.hoveredIndex = index
-    root.selectedIndex = index
+    root.hoveredRow = -1
+    if (root.selectedIndex !== index) root.selectedIndex = index
+    else root.windowIndex = -1
+  }
+  function pointerOnRow(row, point) {
+    if (!root.pointerMoved(point)) return
+    root.hoveredRow = row
+    root.hoveredIndex = -1
+    root.windowIndex = row
   }
 
   function click() {
     if (!root.opened) return
-    if (root.revealed && root.hoveredIndex >= 0 && root.hoveredIndex < root.entries.length) {
+    if (!root.revealed) return
+    if (root.hoveredRow >= 0 && root.hoveredRow < root.listedWindows.length) {
+      root.windowIndex = root.hoveredRow
+      root.commit()
+    } else if (root.hoveredIndex >= 0 && root.hoveredIndex < root.entries.length) {
       root.selectedIndex = root.hoveredIndex
       root.commit()
-    } else if (root.revealed) {
+    } else {
       root.cancel()
     }
   }
@@ -352,10 +389,9 @@ Item {
     root.windowsSnapshot = []
     root.selectedIndex = -1
     root.hoveredIndex = -1
-    root.pointerOrigin = null
-    root.expanded = false
-    root.appEntries = []
-    root.appIndex = -1
+    root.hoveredRow = -1
+    root.windowIndex = -1
+    root.lastPointer = null
   }
 
   // As the dock does it: a minimized window first comes back to the workspace
@@ -401,8 +437,10 @@ Item {
   GlobalShortcut { appid: "tabarchy"; name: "next-workspace"; description: "Tabarchy: next window on this workspace"; onPressed: root.step("workspace", 1) }
   GlobalShortcut { appid: "tabarchy"; name: "prev-workspace"; description: "Tabarchy: previous window on this workspace"; onPressed: root.step("workspace", -1) }
   GlobalShortcut { appid: "tabarchy"; name: "click"; description: "Tabarchy: click while switching"; onPressed: root.click() }
-  GlobalShortcut { appid: "tabarchy"; name: "expand"; description: "Tabarchy: show the selected app's windows"; onPressed: root.expand() }
-  GlobalShortcut { appid: "tabarchy"; name: "collapse"; description: "Tabarchy: back to apps"; onPressed: root.collapse() }
+  GlobalShortcut { appid: "tabarchy"; name: "expand"; description: "Tabarchy: down into the selected app's windows"; onPressed: root.moveInList(1) }
+  GlobalShortcut { appid: "tabarchy"; name: "collapse"; description: "Tabarchy: back up to the apps"; onPressed: root.moveInList(-1) }
+  GlobalShortcut { appid: "tabarchy"; name: "left"; description: "Tabarchy: previous window or app"; onPressed: root.across(-1) }
+  GlobalShortcut { appid: "tabarchy"; name: "right"; description: "Tabarchy: next window or app"; onPressed: root.across(1) }
   GlobalShortcut { appid: "tabarchy"; name: "grave"; description: "Tabarchy: apps or windows while switching, else the Quake console"; onPressed: root.grave() }
   // Bound to the modifier's release. Both signals are taken (the dispatch from
   // a release bind may arrive as either); the second finds the strip closed.
@@ -419,15 +457,18 @@ Item {
     function commit(): void { root.commit() }
     function cancel(): void { root.cancel() }
     function toggleGrouping(): void { root.toggleGrouping() }
-    function expand(): void { root.expand() }
-    function collapse(): void { root.collapse() }
+    function expand(): void { root.moveInList(1) }
+    function collapse(): void { root.moveInList(-1) }
+    function left(): void { root.across(-1) }
+    function right(): void { root.across(1) }
     function status(): string {
       return JSON.stringify({
         opened: root.opened,
         revealed: root.revealed,
         mode: root.mode,
         grouping: root.grouping,
-        expanded: root.expanded,
+        windowIndex: root.windowIndex,
+        listedWindows: root.listedWindows.map(function(w) { return w.address }),
         scope: root.scope,
         selectedIndex: root.selectedIndex,
         entries: root.entries.map(function(e) {
@@ -470,10 +511,12 @@ Item {
       Keys.onPressed: function(event) {
         var key = Util.readingKey(event)
         if (key === Qt.Key_Escape) root.cancel()
-        else if (key === Qt.Key_Right || key === Qt.Key_Tab) root.step(root.mode, 1)
-        else if (key === Qt.Key_Left || key === Qt.Key_Backtab) root.step(root.mode, -1)
-        else if (key === Qt.Key_Down) root.expand()
-        else if (key === Qt.Key_Up) root.collapse()
+        else if (key === Qt.Key_Tab) root.step(root.mode, 1)
+        else if (key === Qt.Key_Backtab) root.step(root.mode, -1)
+        else if (key === Qt.Key_Right) root.across(1)
+        else if (key === Qt.Key_Left) root.across(-1)
+        else if (key === Qt.Key_Down) root.moveInList(1)
+        else if (key === Qt.Key_Up) root.moveInList(-1)
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) root.commit()
         else return
         event.accepted = true
@@ -529,7 +572,9 @@ Item {
             anchors.fill: parent
             anchors.margins: Style.space(2)
             radius: Math.max(Style.cornerRadius * 1.5, Style.space(14))
-            color: tile.selected ? Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.22) : "transparent"
+            // While a window row under it is picked, the app keeps only its
+            // outline: the row is where the selection is, the app is its parent.
+            color: tile.selected && root.windowIndex < 0 ? Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.22) : "transparent"
             border.width: tile.selected ? Style.space(3) : 0
             border.color: root.highlight
           }
@@ -587,10 +632,12 @@ Item {
           MouseArea {
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: root.hoveredIndex = tile.index
+            onEntered: {
+              root.hoveredIndex = tile.index
+              root.hoveredRow = -1
+            }
             onPositionChanged: function(mouse) {
-              var p = mapToItem(null, mouse.x, mouse.y)
-              root.pointerMovedTo(tile.index, p)
+              root.pointerOnTile(tile.index, mapToItem(null, mouse.x, mouse.y))
             }
             onExited: if (root.hoveredIndex === tile.index) root.hoveredIndex = -1
             onClicked: {
@@ -624,6 +671,188 @@ Item {
           var count = item.windows.length
           return count > 1 ? strings.tn("label.appWindows", count).arg(name).arg(Commons.I18n.formatNumber(count)) : name
         }
+      }
+    }
+
+    // The window list: pops up under a selected app with more than one window,
+    // lined up with its tile. Letting go on a row (or clicking it) switches to
+    // that window; letting go on the app goes to its most recent one.
+    // A notch on top of the window row pointing at its app, drawn under the
+    // row so only its upper half shows.
+    Rectangle {
+      id: notch
+      visible: windowRow.visible
+      readonly property int size: Style.space(14)
+      width: size
+      height: size
+      rotation: 45
+      x: windowRow.tileCenter - size / 2
+      y: windowRow.y - size / 2
+      color: Commons.Color.popups.background
+      border.color: Commons.Color.popups.border
+      border.width: Style.normalBorderWidth
+    }
+
+    // The window row: pops up under a selected app with more than one window,
+    // lined up with its tile, a live preview of each window, newest first.
+    // Letting go on a window (or clicking it) switches to that window; letting
+    // go on the app goes to its most recent one.
+    Rectangle {
+      id: windowRow
+      visible: root.revealed && root.listedWindows.length > 1
+      readonly property int previewWidth: Style.space(176)
+      readonly property int previewHeight: Style.space(110)
+      readonly property int cell: previewWidth + Style.space(12)
+      readonly property real tileCenter: card.x + strip.x + root.selectedIndex * overlay.tile - strip.contentX + overlay.tile / 2
+      width: Math.min(windows.contentWidth + overlay.pad * 2, parent.width - Style.gapsOut * 4)
+      height: windows.height + Style.spacing.sm + detail.implicitHeight + overlay.pad * 2
+      x: Math.max(Style.gapsOut * 2, Math.min(parent.width - width - Style.gapsOut * 2, tileCenter - width / 2))
+      y: card.y + card.height + notch.size
+      radius: card.radius
+      color: Commons.Color.popups.background
+      border.color: Commons.Color.popups.border
+      border.width: Style.normalBorderWidth
+
+      // Swallow clicks between windows.
+      MouseArea { anchors.fill: parent }
+
+      // Open the row's top border where the notch joins it.
+      Rectangle {
+        x: windowRow.tileCenter - windowRow.x - width / 2
+        y: 0
+        width: notch.size * 1.2
+        height: Style.normalBorderWidth
+        color: Commons.Color.popups.background
+      }
+
+      ListView {
+        id: windows
+        x: overlay.pad
+        y: overlay.pad
+        width: parent.width - overlay.pad * 2
+        height: windowRow.previewHeight + Style.space(12) + Style.font.body * 2 + Style.spacing.sm
+        orientation: ListView.Horizontal
+        interactive: false
+        clip: true
+        model: windowRow.visible ? root.listedWindows : []
+        currentIndex: root.windowIndex
+        highlightFollowsCurrentItem: false
+        onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+
+        delegate: Item {
+          id: cell
+          required property var modelData
+          required property int index
+          readonly property bool selected: index === root.windowIndex
+          width: windowRow.cell
+          height: windows.height
+
+          Rectangle {
+            id: frame
+            x: Style.space(6) - Style.space(4)
+            y: 0
+            width: windowRow.previewWidth + Style.space(8)
+            height: windowRow.previewHeight + Style.space(8)
+            radius: Math.max(Style.cornerRadius, Style.space(10))
+            color: cell.selected ? Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.22) : "transparent"
+            border.width: cell.selected ? Style.space(3) : 0
+            border.color: root.highlight
+
+            // A still of the window, taken when the row shows. A window that
+            // can't be captured (one minimized out of sight) shows its app's
+            // icon instead.
+            ScreencopyView {
+              id: preview
+              anchors.centerIn: parent
+              width: windowRow.previewWidth
+              height: windowRow.previewHeight
+              captureSource: cell.modelData.toplevel ? cell.modelData.toplevel.wayland : null
+              live: false
+              paintCursor: false
+              constraintSize: Qt.size(windowRow.previewWidth * 2, windowRow.previewHeight * 2)
+            }
+
+            Image {
+              visible: !preview.hasContent
+              anchors.centerIn: parent
+              width: overlay.iconSize
+              height: overlay.iconSize
+              sourceSize.width: overlay.iconSize * 2
+              sourceSize.height: overlay.iconSize * 2
+              fillMode: Image.PreserveAspectFit
+              smooth: true
+              mipmap: true
+              source: root.iconFor(root.selectedEntry)
+            }
+          }
+
+          Text {
+            id: title
+            anchors.top: frame.bottom
+            anchors.topMargin: Style.spacing.sm
+            x: frame.x
+            width: frame.width
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideMiddle
+            textFormat: Text.PlainText
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+            font.bold: cell.selected
+            text: cell.modelData.title || root.nameFor(root.selectedEntry)
+          }
+
+          // Which workspace it is on, or that it is minimized.
+          Text {
+            anchors.top: title.bottom
+            x: frame.x
+            width: frame.width
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            color: Commons.Color.popups.text
+            opacity: 0.6
+            font.family: Style.font.family
+            font.pixelSize: Style.font.caption
+            text: cell.modelData.minimized ? strings.t("row.minimized") : strings.t("row.workspace").arg(cell.modelData.workspaceName)
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            onEntered: {
+              root.hoveredRow = cell.index
+              root.hoveredIndex = -1
+            }
+            onExited: if (root.hoveredRow === cell.index) root.hoveredRow = -1
+            onPositionChanged: function(mouse) {
+              root.pointerOnRow(cell.index, mapToItem(null, mouse.x, mouse.y))
+            }
+            onClicked: {
+              root.windowIndex = cell.index
+              root.commit()
+            }
+          }
+        }
+      }
+
+      // The full title of the window letting go switches to: the one picked or
+      // hovered in the row, else the app's most recent. Under the row, as the
+      // app strip has its name line.
+      Text {
+        id: detail
+        anchors.top: windows.bottom
+        anchors.topMargin: Style.spacing.sm
+        x: overlay.pad
+        width: parent.width - overlay.pad * 2
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+        maximumLineCount: 3
+        elide: Text.ElideRight
+        textFormat: Text.PlainText
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        text: root.selectedWindow ? (root.selectedWindow.title || root.nameFor(root.selectedEntry)) : ""
       }
     }
   }

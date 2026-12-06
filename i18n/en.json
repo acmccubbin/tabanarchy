@@ -1,4 +1,9 @@
 {
   "label.window": "%1 — %2",
-  "label.appWindows": { "one": "%1 · %2 window", "other": "%1 · %2 windows" }
+  "label.appWindows": {
+    "one": "%1 · %2 window",
+    "other": "%1 · %2 windows"
+  },
+  "row.workspace": "Workspace %1",
+  "row.minimized": "Minimized"
 }

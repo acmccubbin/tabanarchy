@@ -17,14 +17,20 @@ Icons come from the same place the Omarchy dock gets them, so an app looks the s
 | Super+Tab / Super+Shift+Tab | Switch apps (every workspace, like macOS) |
 | Alt+Tab / Alt+Shift+Tab | Switch windows on this workspace only |
 | Super+` while switching | Show one icon per window instead of per app, and back |
-| ← / → or the scroll wheel | Move along the strip |
-| ↓ / ↑ | Open the selected app into its windows, and back to apps |
+| Tab / Shift+Tab or the scroll wheel | Move along the apps |
+| ↓ / ↑ | Down into the selected app's row of windows, and back up to the apps |
+| ← / → | Along the window row when in it, otherwise along the apps |
 | Hover, then let go | Switch to the app under the pointer |
 | Return or a click | Switch now |
 | Escape or a click outside | Close without switching |
 
-An app with more than one window shows how many in a badge; ↓ lists them, newest first, with
-each window's title underneath. The selected app has an outline in the theme's accent colour.
+An app with more than one window shows how many in a badge. When it is selected, a second row
+pops up under it with a preview of each of its windows, newest first, with title and workspace.
+Letting go on the app switches to its most recent window; move onto a window (mouse, or ↓ then
+← / →) and let go to switch to that one instead. The selected app has an outline in the theme's
+accent colour; while a window is picked, the app keeps only the outline and the window carries
+the highlight, and a line under the row gives the full title of the window you'd switch to. A
+window that can't be captured (minimized out of sight) shows the app's icon.
 
 While a Super+Tab switch is in progress, Super+arrows, Super+click and Super+scroll go to the
 strip instead of moving focus, dragging windows and changing workspace. They go back the moment
@@ -102,7 +108,8 @@ Changes apply the next time the strip opens.
 - It declares the `menu` kind to get the shell's icon library; `Summon.qml` is that kind's entry
   point (`omarchy-shell shell summon tabarchy` opens the strip).
 - Scripts and testing: `omarchy-shell tabarchy next all|workspace`, `prev …`, `commit`,
-  `cancel`, `toggleGrouping`, `expand`, `collapse`, `status`.
+  `cancel`, `toggleGrouping`, `expand` / `collapse` (into and out of the window row), `left` /
+  `right`, `status`.
 
 Tests for the switching logic: `node tests/model.test.js`.
 

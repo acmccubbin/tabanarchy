@@ -132,6 +132,15 @@ function windowEntries(item, activeAddress) {
   return { entries: entries, index: entries.length ? start : -1 }
 }
 
+// The row of windows under a multi-window app. -1 is the app itself (letting
+// go switches to its most recent window). Down enters the row at start and
+// stays there; Up goes back to the app.
+function windowStep(current, direction, count, start) {
+  if (count <= 0) return -1
+  if (direction < 0) return -1
+  return current >= 0 ? Math.min(current, count - 1) : Math.max(0, Math.min(start, count - 1))
+}
+
 // The focus history, most recent first, as window addresses. Hyprland's own
 // focusHistoryID (0 = focused) seeds it at startup.
 function seedHistory(clients) {

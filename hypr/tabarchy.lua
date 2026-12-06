@@ -35,8 +35,8 @@ local key_state_works = false
 -- Super + mouse and Super + arrows belong to Hyprland (drag a window, scroll
 -- workspaces, move focus), so with Super held they would never reach the strip.
 -- While a Super + Tab switch is in progress these binds hand them to the strip
--- instead (click switches, scroll and Left/Right move the selection, Down opens
--- an app into its windows, Up goes back), the way Omarchy's slurp picker
+-- instead (click switches, scroll moves along the apps, Down steps into the
+-- selected app's row of windows and Left/Right move along it, Up goes back), the way Omarchy's slurp picker
 -- borrows Tab (bindings/utilities.lua). They are re-made here with handles so
 -- each pair can be flipped; descriptions and actions match Omarchy's own
 -- (bindings/tiling.lua).
@@ -64,13 +64,13 @@ borrow("SUPER + mouse_down", hl.dsp.focus({ workspace = "m+1" }), { description 
 borrow("SUPER + mouse_up", hl.dsp.focus({ workspace = "m-1" }), { description = "Scroll active workspace backward" },
   shortcut("prev-all"), "Tabarchy: scroll the strip while switching")
 borrow("SUPER + LEFT", hl.dsp.focus({ direction = "l" }), { description = "Focus on left window" },
-  shortcut("prev-all"), "Tabarchy: previous in the strip while switching")
+  shortcut("left"), "Tabarchy: previous window or app while switching")
 borrow("SUPER + RIGHT", hl.dsp.focus({ direction = "r" }), { description = "Focus on right window" },
-  shortcut("next-all"), "Tabarchy: next in the strip while switching")
+  shortcut("right"), "Tabarchy: next window or app while switching")
 borrow("SUPER + UP", hl.dsp.focus({ direction = "u" }), { description = "Focus on above window" },
-  shortcut("collapse"), "Tabarchy: back to apps while switching")
+  shortcut("collapse"), "Tabarchy: back up to the apps while switching")
 borrow("SUPER + DOWN", hl.dsp.focus({ direction = "d" }), { description = "Focus on below window" },
-  shortcut("expand"), "Tabarchy: show an app's windows while switching")
+  shortcut("expand"), "Tabarchy: down into an app's windows while switching")
 
 local function lend(on)
   for _, pair in ipairs(borrowed) do

@@ -111,5 +111,14 @@ test("opening an app lists its windows, skipping the focused one", () => {
   assert.strictEqual(M.windowEntries(null, "").index, -1)
 })
 
+test("window row: down enters and stays, up leaves", () => {
+  assert.strictEqual(M.windowStep(-1, 1, 3, 1), 1)
+  assert.strictEqual(M.windowStep(-1, -1, 3, 1), -1)
+  assert.strictEqual(M.windowStep(2, 1, 3, 1), 2)
+  assert.strictEqual(M.windowStep(2, -1, 3, 1), -1)
+  assert.strictEqual(M.windowStep(-1, 1, 2, 5), 1)
+  assert.strictEqual(M.windowStep(-1, 1, 0, 0), -1)
+})
+
 console.log(failures ? failures + " failed" : "all passed")
 process.exit(failures ? 1 : 0)

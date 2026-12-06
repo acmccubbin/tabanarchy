@@ -7,8 +7,11 @@
 - A quick tap switches straight back without showing the strip; a second Tab shows it at once.
 - The selected app has a solid outline in the theme's accent colour, a tint, and a slightly larger
   icon.
-- Apps with several windows show a count badge; Down opens the app into its windows (newest
-  first, titles underneath), Up goes back. Super+arrows are borrowed during a switch.
+- Apps with several windows show a count badge and, when selected, a second row under them with
+  a preview of each window (newest first, title and workspace, a notch pointing at the app).
+  Letting go on the app goes to its most recent window; on a window, to that window. Down/Up
+  move into and out of the row, Left/Right along it; Super+arrows are borrowed while switching.
+  A line under the row gives the full title of the window letting go switches to.
 - Hover selects only after the mouse moves, so a strip opening under a resting pointer keeps the
   keyboard's selection.
 - `tools/check-after-update.sh`, installed as an Omarchy post-update hook: silent unless the
