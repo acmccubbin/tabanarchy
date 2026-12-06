@@ -76,7 +76,7 @@ TABANARCHY = { alt_tab = false }
 1. Add the plugin and enable it:
 
    ```bash
-   omarchy plugin add https://github.com/<owner>/tabanarchy --enable
+   omarchy plugin add https://github.com/acmccubbin/tabanarchy --enable
    omarchy restart shell
    ```
 

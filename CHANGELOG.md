@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-06)
 
 - Named Tabanarchy.
 - Project page (`docs/`) with a working demo driven by the plugin's own `Model.js` and strings.
