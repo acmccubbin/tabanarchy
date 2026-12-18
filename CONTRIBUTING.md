@@ -30,6 +30,10 @@ Security problems: see [SECURITY.md](SECURITY.md), not a public issue.
   checks.
 - Text shown on screen goes through `i18n/en.json`, and displayed text uses
   `textFormat: Text.PlainText`: window titles come from other programs.
+- The README is the source for the project page: after changing it, `Model.js` or
+  `i18n/en.json`, run `tools/sync-docs` (CI checks it). If the strip looks different, re-film
+  `preview.gif`, the page's video and its link preview with `tools/make-media` (needs Chromium
+  and ffmpeg; it films a pretend desktop with made-up apps, in `tools/stage/`).
 - Say how you tested it. Key handling needs real key presses: virtual keyboards (`wtype`) don't
   trigger Hyprland binds, so the tests can't see it.
 - AI-assisted changes are fine (Tabanarchy itself is written that way): say so in the pull

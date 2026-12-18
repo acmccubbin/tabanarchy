@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- The recording stage for tools/make-media: the pretend desktop, filling the window. Not
+     part of the published page. Open it with ?still for the strip held open. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tabanarchy stage</title>
+<link rel="stylesheet" href="../../docs/site/style.css">
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+  <div class="screen" id="screen">
+    <div class="desk" id="desk" tabindex="0">
+      <div class="desk-bar">
+        <span class="desk-workspaces" id="workspaces"></span>
+        <span class="desk-title" id="desk-title"></span>
+        <span class="desk-clock">10:09</span>
+      </div>
+      <div class="desk-area" id="desk-area"></div>
+      <div class="switcher" id="switcher" hidden></div>
+      <div class="overlay"><p class="caption" id="caption"></p><div class="hud" id="hud"></div></div>
+      <svg class="pointer" id="pointer" hidden viewBox="0 0 24 34" aria-hidden="true">
+        <path d="M2 2v26l7-6.5 4.6 10.2 4.2-1.9-4.5-10H22z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+<script src="model.js"></script>
+<script src="strings.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>

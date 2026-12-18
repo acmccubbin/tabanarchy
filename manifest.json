@@ -4,6 +4,7 @@
   "name": "Tabanarchy",
   "version": "0.2.0",
   "author": "Tabanarchy contributors",
+  "license": "MIT",
   "description": "A macOS-style app switcher: hold Super, tap Tab",
   "kinds": [
     "service",

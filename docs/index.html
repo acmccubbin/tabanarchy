@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="site/icon-180.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tabanarchy: hold Super, tap Tab, let go">
-<meta property="og:description" content="A macOS-style app switcher for Omarchy, with previews of each app's windows. Try it in your browser.">
+<meta property="og:description" content="A macOS-style app switcher for Omarchy, with previews of each app's windows.">
 <meta property="og:image" content="media/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -55,43 +55,15 @@
     <div class="cta">
       <a class="button primary" href="#install">Install</a>
       <a class="button repo-link" href="#install" hidden>GitHub</a>
-      <span class="try-note">&darr; The desktop below works: click it, hold <kbd>Space</kbd>, tap <kbd>Tab</kbd>.</span>
       <span class="version" hidden>Latest: <a class="version-link" href="#">v<span class="version-number"></span></a></span>
     </div>
 
-    <div class="screen" id="screen">
-      <div class="desk" id="desk" tabindex="0" role="application"
-        aria-label="A pretend desktop with Tabanarchy's switcher. Hold Space for the Super key and tap Tab.">
-        <div class="desk-bar">
-          <span class="desk-workspaces" id="workspaces" aria-label="Workspaces"></span>
-          <span class="desk-title" id="desk-title"></span>
-          <span class="desk-clock" aria-hidden="true">10:09</span>
-        </div>
-        <div class="desk-area" id="desk-area"></div>
-        <div class="switcher" id="switcher" hidden></div>
-        <p class="desk-start" id="desk-start">Click here, then hold <kbd>Space</kbd> and tap <kbd>Tab</kbd></p>
-      </div>
+    <div class="screen">
+      <video src="media/demo.mp4" poster="media/og.png" autoplay muted loop playsinline preload="auto"
+        aria-label="Tabanarchy in use: hold Super and tap Tab to bring up a strip of apps; Tab moves along, the key above Tab goes back, and letting go switches. Down and Right pick one of an app's windows, a click picks an app, and a quick tap flips straight back."></video>
     </div>
-    <div class="demo-keys">
-      <button id="super-key" class="key super" type="button" aria-pressed="false"
-        title="Tap to hold Super down, tap again to let go">Super</button>
-      <button id="tab-key" class="key tab" type="button">Tab</button>
-      <span class="demo-sep" aria-hidden="true"></span>
-      <div class="modes" role="group" aria-label="Which switcher">
-        <button class="chip mode" type="button" data-mode="all" aria-pressed="true">Super+Tab: every app</button>
-        <button class="chip mode" type="button" data-mode="workspace" aria-pressed="false">Alt+Tab: this workspace</button>
-      </div>
-    </div>
-    <p id="said" class="said" aria-live="polite">&nbsp;</p>
-
-    <ul class="hints">
-      <li><b>Hold <kbd>Space</kbd> and tap <kbd>Tab</kbd></b>: <kbd>Space</kbd> stands in for Super (<kbd>⌘</kbd> on a Mac keyboard), which your system keeps for itself. A quick tap flips straight back to the last app; keep holding and the strip appears.</li>
-      <li><b>Terminal has three windows</b> and Notes two: select one and its windows pop up underneath. <kbd>&darr;</kbd> steps into them, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> moves along, <kbd>&uarr;</kbd> goes back.</li>
-      <li><b>Use the mouse:</b> hover over an app or window and let go of <kbd>Space</kbd>, or click it. <kbd>`</kbd> goes back, as on a Mac; <kbd>Esc</kbd> closes without switching.</li>
-      <li><b>No keyboard?</b> Tap <b>Super</b> to hold it down, tap <b>Tab</b>, and tap <b>Super</b> again to let go.</li>
-    </ul>
-    <p class="fine">Runs Tabanarchy's own switching code (<code>Model.js</code>) and its own words, so it
-      behaves like the real one. The apps and windows are made up.</p>
+    <p class="fine">Hold Super, tap Tab, let go. That's all there is to it; the keys and the mouse are
+      shown as they're pressed. The apps and windows are made up.</p>
   </section>
 
   <section id="features">
@@ -252,8 +224,6 @@ omarchy-shell tabanarchy status          # what's open and selected, as JSON</co
         <p>No. Those keys go to the strip only while it's open with Super held, through a Hyprland submap, and your own bindings come back the moment you let go. Tabanarchy never removes or rewrites them.</p></details>
       <details><summary>What about minimized windows and other monitors?</summary>
         <p>Super+Tab offers minimized windows too and brings them back to the workspace you're on. It covers every workspace and monitor by default; the <code>scope</code> setting narrows it to this monitor or this workspace.</p></details>
-      <details><summary>Why does the demo use Space instead of Super?</summary>
-        <p>Your system keeps Super+Tab (and ⌘Tab on a Mac) for itself, so a web page never sees it. On Omarchy, it's the real Super key.</p></details>
       <details><summary>Will an Omarchy update break it?</summary>
         <p>It sticks to Omarchy's documented plugin interface and copies only a few small pieces of the dock's code (to find the same icons). The optional update check tells you if any of that changed. If the plugin can't load, the guarded loader lines simply skip it.</p></details>
       <details><summary>Something broke. What now?</summary>
@@ -292,8 +262,6 @@ omarchy-shell tabanarchy status          # what's open and selected, as JSON</co
   <button type="button" class="jump-down" aria-label="To the bottom" title="To the bottom">&darr;</button>
 </nav>
 
-<script src="site/model.js"></script>
-<script src="site/strings.js"></script>
 <script src="site/app.js"></script>
 </body>
 </html>

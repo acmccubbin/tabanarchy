@@ -4,6 +4,8 @@
 Tab, let go. And since Omarchy is pronounced *"Omachee"*, this is, of course, *"Tabanachee"*.
 We don't make the rules.
 
+![Tabanarchy in use: hold Super and tap Tab for a strip of apps, the key above Tab goes back, Down and Right pick one of an app's windows, a click picks an app, and a quick tap flips straight back](preview.gif)
+
 Not affiliated with or endorsed by Omarchy or Apple.
 
 **Status: beta.** Tested on a laptop and on a desktop with multiple monitors, both

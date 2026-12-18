@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The project page shows a short video of Tabanarchy in use, with the keys and the mouse on
+  screen, instead of the interactive pretend desktop. The README and the plugin marketplace get
+  the same as `preview.gif`. `tools/make-media` films all three (and the page's link preview)
+  from a pretend desktop with made-up apps (`tools/stage/`), running the plugin's own
+  `Model.js` and strings.
+- `"license": "MIT"` in the manifest, ready for the Omarchy plugin marketplace.
+
 ## 0.2.0 (2026-12-18)
 
 - Super+` during a switch now goes back one app, as Cmd+` does in the macOS switcher (the same

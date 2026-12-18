@@ -1,0 +1,366 @@
+#!/usr/bin/env node
+// Films the switcher for the project page, the README and the plugin marketplace:
+//
+//   docs/media/demo.mp4   the project page's video (1920 x 1080, 30 frames a second)
+//   preview.gif           repository root: the README and the marketplace listing
+//   docs/media/og.png     the page's link preview and the video's poster: the strip held open
+//
+// It opens the recording stage (tools/stage/stage.html: a pretend desktop with made-up apps,
+// running the plugin's own Model.js and strings) in headless Chromium and presses real keys
+// and moves a real mouse through the DevTools protocol, in slow motion (see camera()) so the
+// film is smooth however slow the machine. The keys pressed, a caption and the pointer are
+// drawn on the stage, so the film shows them.
+//
+//   tools/make-media            everything
+//   tools/make-media --still    only og.png
+//
+// Needs Node 22 or newer (WebSocket), Chromium or Google Chrome, and ffmpeg.
+'use strict';
+
+const { spawn, execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const STAGE = 'file://' + path.join(ROOT, 'tools', 'stage', 'stage.html');
+const FPS = 30;
+// The stage at 896 x 504, photographed at 2.14x: 1920 x 1080 frames. Tabanarchy's sizes are
+// fixed, so a small screen makes the strip, its words and the captions big enough to read
+// when the video is shown phone-sized (on a real, bigger monitor the strip takes up less room).
+const WIDTH = 896;
+const HEIGHT = 504;
+const SCALE = 1920 / WIDTH;
+
+function which(...names) {
+  for (const name of names) {
+    try { return execFileSync('sh', ['-c', `command -v ${name}`]).toString().trim(); } catch { /* next */ }
+  }
+  return '';
+}
+
+// ---- A browser to drive ----------------------------------------------------------------------
+async function launch() {
+  const browser = which('chromium', 'google-chrome-stable', 'google-chrome');
+  if (!browser) throw new Error('needs chromium or google-chrome');
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tabanarchy-media-'));
+  const child = spawn(browser, [
+    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--disable-gpu',
+    '--allow-file-access-from-files', 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const port = await new Promise((resolve, reject) => {
+    let seen = '';
+    child.stderr.on('data', (chunk) => {
+      seen += chunk;
+      const found = seen.match(/DevTools listening on ws:\/\/[^:]+:(\d+)\//);
+      if (found) resolve(found[1]);
+    });
+    child.on('exit', () => reject(new Error('the browser quit: ' + seen.slice(-400))));
+  });
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const page = targets.find((t) => t.type === 'page');
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+
+  let nextId = 0;
+  const waiting = new Map();
+  const listeners = new Map();
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.id !== undefined) {
+      const { resolve, reject } = waiting.get(message.id);
+      waiting.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    } else {
+      const queue = listeners.get(message.method) || [];
+      listeners.set(message.method, []);
+      for (const listener of queue) listener(message.params);
+    }
+  };
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++nextId;
+    waiting.set(id, { resolve, reject });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  // The next time an event comes.
+  const next = (method) => new Promise((resolve) => listeners.set(method, [...(listeners.get(method) || []), resolve]));
+  const close = () => {
+    socket.close();
+    child.kill();
+    fs.rmSync(profile, { recursive: true, force: true });
+  };
+  return { send, next, close };
+}
+
+async function evaluate(cdp, expression) {
+  const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (exceptionDetails) throw new Error(`${expression}: ${exceptionDetails.exception?.description || exceptionDetails.text}`);
+  return result.value;
+}
+
+async function open(cdp, url, width, height, scale) {
+  await cdp.send('Page.enable');
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
+  const loaded = cdp.next('Page.loadEventFired');
+  await cdp.send('Page.navigate', { url });
+  await loaded;
+  await evaluate(cdp, 'document.fonts.ready.then(() => true)');
+}
+
+// ---- The still: the strip held open ------------------------------------------------------------
+async function still() {
+  const cdp = await launch();
+  try {
+    await open(cdp, STAGE + '?still', 1200, 630, 1);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(ROOT, 'docs', 'media', 'og.png'), Buffer.from(data, 'base64'));
+    console.log('make-media: docs/media/og.png');
+  } finally {
+    cdp.close();
+  }
+}
+
+// ---- The film ----------------------------------------------------------------------------------
+const KEYS = {
+  super: { key: ' ', code: 'Space', vk: 32, label: 'Super' },
+  tab: { key: 'Tab', code: 'Tab', vk: 9, label: 'Tab' },
+  grave: { key: '`', code: 'Backquote', vk: 192, label: '`', glyph: true },
+  down: { key: 'ArrowDown', code: 'ArrowDown', vk: 40, label: '↓', glyph: true },
+  right: { key: 'ArrowRight', code: 'ArrowRight', vk: 39, label: '→', glyph: true },
+};
+
+// A slow-motion camera: the page runs SLOW times slower (its timers and CSS transitions), the
+// film's script waits SLOW times longer, and screenshots are taken as fast as they come. Played
+// back SLOW times faster, that gives a smooth film at real speed even on a slow machine.
+const SLOW = 4;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function camera(cdp) {
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW });
+  await evaluate(cdp, `(() => {
+    const slow = (timer) => (fn, ms = 0, ...args) => timer(fn, ms * ${SLOW}, ...args);
+    window.setTimeout = slow(window.setTimeout.bind(window));
+    window.setInterval = slow(window.setInterval.bind(window));
+    return true;
+  })()`);
+  const frames = [];
+  let rolling = true;
+  const start = Date.now();
+  const rolled = (async () => {
+    while (rolling) {
+      const taken = Date.now();
+      const { data } = await cdp.send('Page.captureScreenshot', {
+        format: 'jpeg', quality: 95, clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT, scale: SCALE },
+      });
+      frames.push({ time: (taken - start) / 1000 / SLOW, data });
+    }
+  })();
+  return {
+    wait: (ms) => sleep(ms * SLOW),
+    async stop() {
+      const end = (Date.now() - start) / 1000 / SLOW;
+      rolling = false;
+      await rolled;
+      return { frames, end };
+    },
+  };
+}
+
+function director(cdp, cam) {
+  let superHeld = false;
+  let tapped = null;   // a key shown pressed for a moment
+  const pointer = { x: WIDTH - 40, y: HEIGHT - 20, shown: false };
+
+  const showKeys = () => {
+    const keys = [];
+    if (superHeld) keys.push({ label: 'Super', down: true });
+    if (tapped) keys.push(tapped);
+    return evaluate(cdp, `stage.keys(${JSON.stringify(keys)})`);
+  };
+  const key = (type, k) => cdp.send('Input.dispatchKeyEvent', {
+    type, key: k.key, code: k.code, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk,
+    text: type === 'keyDown' && k.key.length === 1 ? k.key : undefined,
+  });
+  const drawPointer = (clicking = false) =>
+    evaluate(cdp, `stage.pointer(${pointer.x}, ${pointer.y}, ${pointer.shown}, ${clicking})`);
+
+  return {
+    wait: cam.wait,
+    caption: (text) => evaluate(cdp, `stage.caption(${JSON.stringify(text)})`),
+    async holdSuper() { superHeld = true; await key('keyDown', KEYS.super); await showKeys(); },
+    async releaseSuper() { superHeld = false; tapped = null; await key('keyUp', KEYS.super); await showKeys(); },
+    async tap(name, hold = 170) {
+      const k = KEYS[name];
+      tapped = { label: k.label, down: true, glyph: k.glyph };
+      await showKeys();
+      await key('keyDown', k);
+      await cam.wait(hold);
+      await key('keyUp', k);
+      tapped = { label: k.label, glyph: k.glyph };
+      await showKeys();
+    },
+    clearTap: () => { tapped = null; return showKeys(); },
+    async moveTo(selector, ms = 700) {
+      const to = await evaluate(cdp, `stage.centerOf(${JSON.stringify(selector)})`);
+      if (!to) throw new Error(`nothing at ${selector}`);
+      pointer.shown = true;
+      const from = { ...pointer };
+      const steps = Math.max(1, Math.round((ms * FPS) / 1000));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        pointer.x = Math.round(from.x + (to.x - from.x) * ease);
+        pointer.y = Math.round(from.y + (to.y - from.y) * ease);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pointer.x, y: pointer.y });
+        await drawPointer();
+        await cam.wait(1000 / FPS);   // a step a frame
+      }
+    },
+    async click() {
+      tapped = { label: 'Click', down: true, mouse: true };
+      await showKeys();
+      await drawPointer(true);
+      const at = { x: pointer.x, y: pointer.y, button: 'left', clickCount: 1 };
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...at });
+      await cam.wait(130);
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at });
+      await drawPointer(false);
+    },
+    async hidePointer() { pointer.shown = false; await drawPointer(); },
+    // The film has to show what its captions say.
+    async expect(start) {
+      const focused = await evaluate(cdp, 'stage.focused()');
+      if (!focused.startsWith(start)) throw new Error(`expected ${start} in front, got "${focused}"`);
+    },
+  };
+}
+
+// What the film shows. Each part starts on a caption that says what's coming.
+async function film(d) {
+  // Hold Super, tap Tab: the strip, most recent first. ` goes back. Let go to switch.
+  await d.caption('Hold Super, tap Tab');
+  await d.wait(1100);
+  await d.holdSuper();
+  await d.wait(350);
+  await d.tap('tab');
+  await d.wait(1000);
+  await d.tap('tab');
+  await d.wait(750);
+  await d.tap('tab');
+  await d.wait(1000);
+  await d.caption('The key above Tab goes back');
+  await d.tap('grave');
+  await d.wait(1300);
+  await d.caption('Let go to switch');
+  await d.releaseSuper();
+  await d.wait(1600);
+  await d.expect('Notes: Groceries');
+
+  // An app with several windows: down into its row, along it, let go.
+  await d.caption('Several windows? Pick one with ↓ and →');
+  await d.wait(700);
+  await d.holdSuper();
+  await d.wait(300);
+  await d.tap('tab');
+  await d.wait(1200);
+  await d.tap('down');
+  await d.wait(900);
+  await d.tap('right');
+  await d.wait(1100);
+  await d.releaseSuper();
+  await d.wait(1600);
+  await d.expect('Terminal: htop');
+
+  // The mouse: point at an app and click.
+  await d.caption('Or point and click');
+  await d.wait(500);
+  await d.holdSuper();
+  await d.wait(300);
+  await d.tap('tab');
+  await d.wait(600);
+  await d.clearTap();
+  await d.moveTo('.sw-tile[title^="Music"]', 800);
+  await d.wait(600);
+  await d.click();
+  await d.wait(200);
+  await d.releaseSuper();
+  await d.hidePointer();
+  await d.wait(1500);
+  await d.expect('Music');
+
+  // A quick tap flips straight back, without the strip.
+  await d.caption('A quick tap flips back');
+  await d.wait(800);
+  await d.holdSuper();
+  await d.wait(70);
+  await d.tap('tab', 100);
+  await d.wait(70);
+  await d.releaseSuper();
+  await d.wait(1900);
+  await d.expect('Terminal: htop');
+}
+
+async function record() {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tabanarchy-frames-'));
+  try {
+    const cdp = await launch();
+    let shot;
+    try {
+      // Drawn at 1x and photographed at SCALE: an emulated device scale would make Chromium
+      // place clicks (but not moves) at the wrong spot.
+      await open(cdp, STAGE, WIDTH, HEIGHT, 1);
+      await evaluate(cdp, "document.querySelector('#desk').focus()");
+      const cam = await camera(cdp);
+      await film(director(cdp, cam));
+      shot = await cam.stop();
+    } finally {
+      cdp.close();
+    }
+
+    // Each screenshot lasts until the next one; ffmpeg makes that a steady FPS.
+    const { frames, end } = shot;
+    const name = (i) => path.join(work, `${String(i).padStart(5, '0')}.jpg`);
+    const list = [];
+    frames.forEach((frame, i) => {
+      fs.writeFileSync(name(i), Buffer.from(frame.data, 'base64'));
+      const until = i + 1 < frames.length ? frames[i + 1].time : end;
+      list.push(`file '${name(i)}'`, `duration ${Math.max(0.001, until - frame.time).toFixed(4)}`);
+    });
+    list.push(`file '${name(frames.length - 1)}'`);
+    const concat = path.join(work, 'frames.txt');
+    fs.writeFileSync(concat, list.join('\n') + '\n');
+    const rate = frames.length / end;
+    if (rate < FPS * 0.8) console.warn(`make-media: only ${rate.toFixed(0)} screenshots a second of film; raise SLOW for a smoother one`);
+
+    const ffmpeg = (...args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
+    const input = ['-f', 'concat', '-safe', '0', '-i', concat];
+    const mp4 = path.join(ROOT, 'docs', 'media', 'demo.mp4');
+    ffmpeg(...input, '-vf', `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p`,
+      '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-movflags', '+faststart', '-an', mp4);
+    console.log(`make-media: docs/media/demo.mp4 (${end.toFixed(1)} s, ${rate.toFixed(0)} screenshots a second)`);
+
+    const gif = path.join(ROOT, 'preview.gif');
+    ffmpeg(...input, '-vf',
+      'fps=15,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
+      '-loop', '0', gif);
+    console.log('make-media: preview.gif');
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
+(async () => {
+  try {
+    const onlyStill = process.argv.includes('--still');
+    if (!onlyStill && !which('ffmpeg')) throw new Error('needs ffmpeg');
+    if (!onlyStill) await record();
+    await still();
+  } catch (error) {
+    console.error('make-media: ' + error.message);
+    process.exit(1);
+  }
+})();
