@@ -1,18 +1,20 @@
 # Tabanarchy
 
 *Tab-anarchy.* A macOS-style app switcher for [Omarchy](https://omarchy.org): hold Super, tap
-Tab, let go.
+Tab, let go. And since Omarchy is pronounced *"Omachee"*, this is, of course, *"Tabanachee"*.
+We don't make the rules.
 
 Not affiliated with or endorsed by Omarchy or Apple.
 
-**Status: beta.** Tested on one laptop running Omarchy 4.6 with Hyprland 0.57.2. Reports from
-other setups are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+**Status: beta.** Tested on a laptop and on a desktop with multiple monitors, both
+running Omarchy 4.6 with Hyprland 0.57.2. Reports from other setups are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## What it does
 
 - **Hold Super and tap Tab:** a strip of your running apps opens in the middle of the screen,
   most recently used first, with the app you were in before this one already selected. Keep
-  tapping Tab to move along it, add Shift to go back, and let go of Super to switch.
+  tapping Tab to move along it, add Shift (or press \` instead of Tab) to go back, as on a Mac,
+  and let go of Super to switch.
 - **A quick Super+Tab** goes straight back to the last app, without the strip ever showing.
 - **Apps with several windows** show how many in a badge. Select one and a second row pops up
   under it with a preview of each window, its title and its workspace, and a line with the full
@@ -20,7 +22,6 @@ other setups are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
   letting go on a window goes to that one.
 - **The mouse works too:** hover over an app or window and let go of Super, or click it.
 - **Alt+Tab** is the same strip for the windows on the current workspace.
-- **Super+\`** while switching shows one icon per window instead of per app, and back.
 - Icons come from the same place the Omarchy dock gets them, so an app looks the same in both.
   The selection follows your theme's accent colour.
 
@@ -34,9 +35,9 @@ On a Mac keyboard running Omarchy, Super is ⌘ and Alt is Option.
 | Alt+Tab / Alt+Shift+Tab | Switch windows on this workspace only |
 | *While the strip is open, Super still held:* | |
 | Tab / Shift+Tab or the scroll wheel | Move along the apps |
+| \` | Back, like Shift+Tab (as on macOS). During Alt+Tab, Alt+\` goes back too |
 | ↓ / ↑ | Down into the selected app's row of windows, and back up to the apps |
 | ← / → | Along the window row when in it, otherwise along the apps |
-| ` | Apps or windows |
 | Hover, then let go | Switch to the app or window under the pointer |
 | Return or a click | Switch now |
 | Escape or a click outside | Close without switching |

@@ -46,7 +46,8 @@
       with several windows shows a preview of each, so you land on exactly the one you want.
     </p>
     <p class="fun"><b><i>Tab-anarchy:</i></b> a play on Omarchy, for everyone whose fingers still
-      reach for <kbd>⌘</kbd><kbd>Tab</kbd>. It's a free hobby project, made for the fun of it: no
+      reach for <kbd>⌘</kbd><kbd>Tab</kbd>. And since Omarchy is pronounced <i>“Omachee”</i>, this
+      is, of course, <i>“Tabanachee”</i>. We don't make the rules. It's a free hobby project, made for the fun of it: no
       company, no ads, nothing to buy, nothing collected.</p>
     <ul class="badges">
       <li>Free &amp; MIT licensed</li><li>Edits no Omarchy file</li><li>Takes four keys, nothing else</li><li>Undo by deleting three lines</li>
@@ -86,7 +87,7 @@
     <ul class="hints">
       <li><b>Hold <kbd>Space</kbd> and tap <kbd>Tab</kbd></b>: <kbd>Space</kbd> stands in for Super (<kbd>⌘</kbd> on a Mac keyboard), which your system keeps for itself. A quick tap flips straight back to the last app; keep holding and the strip appears.</li>
       <li><b>Terminal has three windows</b> and Notes two: select one and its windows pop up underneath. <kbd>&darr;</kbd> steps into them, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> moves along, <kbd>&uarr;</kbd> goes back.</li>
-      <li><b>Use the mouse:</b> hover over an app or window and let go of <kbd>Space</kbd>, or click it. <kbd>`</kbd> shows one icon per window; <kbd>Esc</kbd> closes without switching.</li>
+      <li><b>Use the mouse:</b> hover over an app or window and let go of <kbd>Space</kbd>, or click it. <kbd>`</kbd> goes back, as on a Mac; <kbd>Esc</kbd> closes without switching.</li>
       <li><b>No keyboard?</b> Tap <b>Super</b> to hold it down, tap <b>Tab</b>, and tap <b>Super</b> again to let go.</li>
     </ul>
     <p class="fine">Runs Tabanarchy's own switching code (<code>Model.js</code>) and its own words, so it
@@ -185,9 +186,9 @@ if present then present:close() dofile(tabanarchy) end</code></pre>
   <tr><td>Alt+Tab / Alt+Shift+Tab</td><td>Switch windows on this workspace only</td></tr>
   <tr class="sub"><td colspan="2"><i>While the strip is open, Super still held:</i></td></tr>
   <tr><td>Tab / Shift+Tab or the scroll wheel</td><td>Move along the apps</td></tr>
+  <tr><td>`</td><td>Back, like Shift+Tab (as on macOS). During Alt+Tab, Alt+` goes back too</td></tr>
   <tr><td>↓ / ↑</td><td>Down into the selected app's row of windows, and back up to the apps</td></tr>
   <tr><td>← / →</td><td>Along the window row when in it, otherwise along the apps</td></tr>
-  <tr><td>`</td><td>Apps or windows</td></tr>
   <tr><td>Hover, then let go</td><td>Switch to the app or window under the pointer</td></tr>
   <tr><td>Return or a click</td><td>Switch now</td></tr>
   <tr><td>Escape or a click outside</td><td>Close without switching</td></tr>
@@ -265,7 +266,7 @@ omarchy-shell tabanarchy status          # what's open and selected, as JSON</co
       <h2>Free, open, and honest</h2>
       <p><b>MIT licensed</b>, free to use, change and share. The code and the credits for everything it builds on are in the repository.</p>
       <p><b>Built with AI, by a human.</b> Tabanarchy was written with substantial help from Claude, an AI coding assistant, under the direction of its author, who decided what it should do and tried every change by hand. The switching logic has automated tests too. AI made the code quick to write; it doesn't make it perfect. Read it, question it, and report what's wrong.</p>
-      <p><b>Status: beta.</b> Tested on one laptop running Omarchy 4.6 with Hyprland 0.57.2. Expect rough edges, and tell us about them.</p>
+      <p><b>Status: beta.</b> Tested on a laptop and on a desktop with multiple monitors, both running Omarchy 4.6 with Hyprland 0.57.2. Expect rough edges, and tell us about them.</p>
     </div>
     <div>
       <h3>Standing on</h3>

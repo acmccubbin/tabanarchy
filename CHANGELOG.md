@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-12-18)
+
+- Super+` during a switch now goes back one app, as Cmd+` does in the macOS switcher (the same
+  as Super+Shift+Tab). It no longer toggles between apps and windows: use Down for the selected
+  app's windows, or set `grouping` to `window` in the plugin's settings. The
+  `omarchy-shell tabanarchy toggleGrouping` command still works for scripts.
+- During Alt+Tab, Alt+` goes back too.
+- Outside a switch, Super+` is still Omarchy's Quake console.
+- README and project page: the pronunciation, and testing on a multi-monitor desktop too.
+
 ## 0.1.0 (2026-12-06)
 
 - Named Tabanarchy.

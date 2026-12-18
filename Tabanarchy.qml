@@ -374,13 +374,6 @@ Item {
     }
   }
 
-  // Super + ` regroups an open strip; otherwise it is the Quake console, as in
-  // Omarchy's own binding (default/hypr/bindings/tiling.lua).
-  function grave() {
-    if (root.opened) root.toggleGrouping()
-    else Hyprland.dispatch("hl.dsp.workspace.toggle_special(\"qconsole\")")
-  }
-
   function close() {
     revealTimer.stop()
     root.opened = false
@@ -441,7 +434,6 @@ Item {
   GlobalShortcut { appid: "tabanarchy"; name: "collapse"; description: "Tabanarchy: back up to the apps"; onPressed: root.moveInList(-1) }
   GlobalShortcut { appid: "tabanarchy"; name: "left"; description: "Tabanarchy: previous window or app"; onPressed: root.across(-1) }
   GlobalShortcut { appid: "tabanarchy"; name: "right"; description: "Tabanarchy: next window or app"; onPressed: root.across(1) }
-  GlobalShortcut { appid: "tabanarchy"; name: "grave"; description: "Tabanarchy: apps or windows while switching"; onPressed: root.grave() }
   // Bound to the modifier's release. Both signals are taken (the dispatch from
   // a release bind may arrive as either); the second finds the strip closed.
   GlobalShortcut { appid: "tabanarchy"; name: "commit-all"; description: "Tabanarchy: switch on Super release"; onPressed: root.commitFor("all"); onReleased: root.commitFor("all") }
@@ -512,7 +504,7 @@ Item {
         var key = Util.readingKey(event)
         if (key === Qt.Key_Escape) root.cancel()
         else if (key === Qt.Key_Tab) root.step(root.mode, 1)
-        else if (key === Qt.Key_Backtab) root.step(root.mode, -1)
+        else if (key === Qt.Key_Backtab || key === Qt.Key_QuoteLeft) root.step(root.mode, -1)
         else if (key === Qt.Key_Right) root.across(1)
         else if (key === Qt.Key_Left) root.across(-1)
         else if (key === Qt.Key_Down) root.moveInList(1)

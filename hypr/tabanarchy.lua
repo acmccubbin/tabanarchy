@@ -13,7 +13,7 @@
 --   Alt + Tab   / Alt + Shift + Tab     switch windows on this workspace (Omarchy: cycle windows)
 --
 -- While Super + Tab's strip is open, and only then, a Hyprland submap gives the
--- strip Super + ` (apps or windows), Super + arrows, Super + click and
+-- strip Super + ` (previous app, as on macOS), Super + arrows, Super + click and
 -- Super + scroll. Every other binding, Omarchy's or yours, is left alone: the
 -- submap shadows them for the length of a switch and they are back the moment
 -- Super is let go.
@@ -129,7 +129,7 @@ hl.define_submap(SUBMAP, function()
   end
   hl.bind("SUPER + TAB", switch("all", "next-all"), { description = "Tabanarchy: next app" })
   hl.bind("SUPER + SHIFT + TAB", switch("all", "prev-all"), { description = "Tabanarchy: previous app" })
-  bind("SUPER + code:49", "grave", "apps or windows")
+  bind("SUPER + code:49", "prev-all", "previous app")
   bind("SUPER + LEFT", "left", "previous window or app")
   bind("SUPER + RIGHT", "right", "next window or app")
   bind("SUPER + DOWN", "expand", "down into the app's windows")

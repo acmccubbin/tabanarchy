@@ -205,16 +205,6 @@
     render();
   }
 
-  function toggleGrouping() {
-    if (!state.opened) return;
-    const previous = selectedEntry();
-    state.grouping = state.grouping === 'app' ? 'window' : 'app';
-    state.entries = Model.buildEntries(snapshot(), state.grouping, state.scope, here());
-    state.windowIndex = -1;
-    state.selectedIndex = Model.indexAfterRegroup(state.entries, previous);
-    render();
-  }
-
   function close() {
     clearTimeout(revealTimer);
     clearTimeout(armTimer);
@@ -361,7 +351,7 @@
     else if (key === 'ArrowLeft') across(-1);
     else if (key === 'ArrowDown') moveInList(1);
     else if (key === 'ArrowUp') moveInList(-1);
-    else if (code === 'Backquote') toggleGrouping();
+    else if (code === 'Backquote') step(demoMode, -1);
     else if (key === 'Enter') commit();
     else if (key === 'Escape') cancel();
     else handled = false;
