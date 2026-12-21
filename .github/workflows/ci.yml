@@ -1,9 +1,9 @@
-# Test, lint and check every push to main and every pull request.
+# Test, lint and check every push to main or dev and every pull request.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 # Read-only: CI never writes to the repository.
