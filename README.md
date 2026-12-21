@@ -4,7 +4,7 @@
 Tab, let go. And since Omarchy is pronounced *"Omachee"*, this is, of course, *"Tabanachee"*.
 We don't make the rules.
 
-![Tabanarchy in use: hold Super and tap Tab for a strip of apps, the key above Tab goes back, Down and Right pick one of an app's windows, a click picks an app, and a quick tap flips straight back](preview.gif)
+![Tabanarchy in use: hold Super and tap Tab for a strip of apps, the key above Tab goes back, Down and Right pick one of an app's windows, a click picks an app, ? shows the keys and the version, and a quick tap flips straight back](preview.gif)
 
 Not affiliated with or endorsed by Omarchy or Apple.
 
@@ -23,6 +23,8 @@ running Omarchy 4.6 with Hyprland 0.57.2. Reports from other setups are welcome 
   title of the window you'd switch to. Letting go on the app goes to its most recent window;
   letting go on a window goes to that one.
 - **The mouse works too:** hover over an app or window and let go of Super, or click it.
+- **Forgot a key?** Press `?` while the strip is open: the main keys and the version you're
+  running appear above it, along with a note if an update is waiting for your next login.
 - **Alt+Tab** is the same strip for the windows on the current workspace.
 - Icons come from the same place the Omarchy dock gets them, so an app looks the same in both.
   The selection follows your theme's accent colour.
@@ -42,6 +44,7 @@ On a Mac keyboard running Omarchy, Super is ⌘ and Alt is Option.
 | ← / → | Along the window row when in it, otherwise along the apps |
 | Hover, then let go | Switch to the app or window under the pointer |
 | Return or a click | Switch now |
+| ? (or /) | Show or hide the main keys and the running version |
 | Escape or a click outside | Close without switching |
 
 ## What it changes in Omarchy
@@ -55,8 +58,8 @@ file and takes over only these keys:
 | Alt+Tab, Alt+Shift+Tab | Cycle windows | Switch windows on this workspace (can be turned off, below) |
 
 Everything else stays as Omarchy has it, including your own bindings. Super+Ctrl+Tab (former
-workspace), Super+1–9 and Super+scroll still change workspace, and Super+\` is still the Quake
-console.
+workspace), Super+1–9 and Super+scroll still change workspace, Super+\` is still the Quake
+console, and Super+/ still changes the monitor scaling.
 
 **During a switch only**, while Super is held with the strip open, a Hyprland submap gives the
 strip Super+\`, Super+arrows, Super+click and Super+scroll. Your bindings for those keys aren't
@@ -101,7 +104,8 @@ TABANARCHY = { alt_tab = false }
 
 Update with `omarchy plugin update tabanarchy`. The new version starts running the next time you
 log in; until then the shell keeps the old one. `omarchy restart shell` starts it sooner, but see
-"Restarting the shell" under Good to know first.
+"Restarting the shell" under Good to know first. Not sure which one is running? Press `?` in the
+strip.
 
 From a clone instead: `tools/install-local.sh` copies the plugin into
 `~/.config/omarchy/plugins/tabanarchy`, enables it, restarts the shell and installs the update
@@ -171,7 +175,7 @@ Changes apply the next time the strip opens.
   entry point (`omarchy-shell shell summon tabanarchy` opens the strip).
 - Scripts and testing: `omarchy-shell tabanarchy next all|workspace`, `prev …`, `commit`,
   `cancel`, `toggleGrouping`, `expand` / `collapse` (into and out of the window row),
-  `left` / `right`, `status`.
+  `left` / `right`, `toggleHelp`, `status` (includes the running and the installed version).
 
 Tests for the switching logic: `node tests/model.test.js`.
 

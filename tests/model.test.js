@@ -120,5 +120,11 @@ test("window row: down enters and stays, up leaves", () => {
   assert.strictEqual(M.windowStep(-1, 1, 0, 0), -1)
 })
 
+test("the version in the code is the one in the manifest", () => {
+  const root = path.join(__dirname, "..")
+  const code = fs.readFileSync(path.join(root, "Tabanarchy.qml"), "utf8").match(/property string version: "([^"]+)"/)
+  assert.strictEqual(code && code[1], JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8")).version)
+})
+
 console.log(failures ? failures + " failed" : "all passed")
 process.exit(failures ? 1 : 0)

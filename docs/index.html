@@ -60,7 +60,7 @@
 
     <div class="screen">
       <video src="media/demo.mp4" poster="media/og.png" autoplay muted loop playsinline preload="auto"
-        aria-label="Tabanarchy in use: hold Super and tap Tab to bring up a strip of apps; Tab moves along, the key above Tab goes back, and letting go switches. Down and Right pick one of an app's windows, a click picks an app, and a quick tap flips straight back."></video>
+        aria-label="Tabanarchy in use: hold Super and tap Tab to bring up a strip of apps; Tab moves along, the key above Tab goes back, and letting go switches. Down and Right pick one of an app's windows, a click picks an app, ? shows the keys and the version, and a quick tap flips straight back."></video>
     </div>
     <p class="fine">Hold Super, tap Tab, let go. That's all there is to it; the keys and the mouse are
       shown as they're pressed. The apps and windows are made up.</p>
@@ -73,6 +73,7 @@
       <article><h3>A quick tap flips back</h3><p>Super+Tab and straight back to the last app, without the strip ever flashing up.</p></article>
       <article><h3>See every window</h3><p>An app with several windows shows how many. Select it, and a preview of each window pops up underneath with its title and workspace.</p></article>
       <article><h3>Mouse welcome</h3><p>Hover and let go, or click. Hover waits for the mouse to actually move, so a resting pointer never steals the selection.</p></article>
+      <article><h3>Forgot a key?</h3><p>Press <kbd>?</kbd> while the strip is open: the main keys and the version you're running appear above it.</p></article>
       <article><h3>Every workspace</h3><p>Super+Tab goes to the app wherever it is, minimized windows included, like macOS. Alt+Tab sticks to this workspace.</p></article>
       <article><h3>Looks like Omarchy</h3><p>Icons come from the same place the Omarchy dock gets them, and the selection follows your theme's accent colour.</p></article>
       <article><h3>Out of your way</h3><p>It edits no Omarchy file and takes four keys. The keys it needs mid-switch are borrowed only while you hold Super.</p></article>
@@ -92,7 +93,7 @@
     <!-- /sync:changes -->
     <div class="split changes-more">
       <div>
-        <p>Everything else stays as Omarchy has it, <b>including your own bindings</b>. Super+Ctrl+Tab, Super+1&ndash;9 and Super+scroll still change workspace, and Super+<kbd>`</kbd> is still the Quake console.</p>
+        <p>Everything else stays as Omarchy has it, <b>including your own bindings</b>. Super+Ctrl+Tab, Super+1&ndash;9 and Super+scroll still change workspace, Super+<kbd>`</kbd> is still the Quake console, and Super+<kbd>/</kbd> still changes the monitor scaling.</p>
         <p><b>During a switch only</b>, while Super is held with the strip open, a Hyprland submap gives the strip Super+<kbd>`</kbd>, Super+arrows, Super+click and Super+scroll. Your bindings for those keys aren't removed or changed, just set aside until you let go of Super.</p>
       </div>
       <div>
@@ -137,7 +138,7 @@ if present then present:close() dofile(tabanarchy) end</code></pre>
         <!-- /sync:install-3 -->
       </li>
     </ol>
-    <p><b>Updating:</b> <code>omarchy plugin update tabanarchy</code>. The new version starts running the next time you log in.</p>
+    <p><b>Updating:</b> <code>omarchy plugin update tabanarchy</code>. The new version starts running the next time you log in. Until then, <kbd>?</kbd> in the strip shows the version you're running and the one that's waiting.</p>
     <div class="callout">
       <b>Changed your mind?</b> Delete the loader lines from <code>bindings.lua</code> and Omarchy's
       own keys are back at once. Then <code>omarchy plugin remove tabanarchy</code>, and
@@ -163,6 +164,7 @@ if present then present:close() dofile(tabanarchy) end</code></pre>
   <tr><td>← / →</td><td>Along the window row when in it, otherwise along the apps</td></tr>
   <tr><td>Hover, then let go</td><td>Switch to the app or window under the pointer</td></tr>
   <tr><td>Return or a click</td><td>Switch now</td></tr>
+  <tr><td>? (or /)</td><td>Show or hide the main keys and the running version</td></tr>
   <tr><td>Escape or a click outside</td><td>Close without switching</td></tr>
 </table></div>
       <!-- /sync:keys -->
@@ -196,7 +198,8 @@ if present then present:close() dofile(tabanarchy) end</code></pre>
 omarchy-shell tabanarchy expand          # down into the selected app's windows (collapse: back up)
 omarchy-shell tabanarchy left            # along the windows or apps (right: the other way)
 omarchy-shell tabanarchy commit          # switch now (cancel: close without switching)
-omarchy-shell tabanarchy status          # what's open and selected, as JSON</code></pre>
+omarchy-shell tabanarchy toggleHelp      # the keys and the version, while the strip is open
+omarchy-shell tabanarchy status          # the versions, what's open and what's selected, as JSON</code></pre>
     </details>
   </section>
 
@@ -226,6 +229,8 @@ omarchy-shell tabanarchy status          # what's open and selected, as JSON</co
         <p>Super+Tab offers minimized windows too and brings them back to the workspace you're on. It covers every workspace and monitor by default; the <code>scope</code> setting narrows it to this monitor or this workspace.</p></details>
       <details><summary>Will an Omarchy update break it?</summary>
         <p>It sticks to Omarchy's documented plugin interface and copies only a few small pieces of the dock's code (to find the same icons). The optional update check tells you if any of that changed. If the plugin can't load, the guarded loader lines simply skip it.</p></details>
+      <details><summary>Which version am I running?</summary>
+        <p>Open the strip and press <kbd>?</kbd>. After an update it also tells you if the new version is still waiting for your next login. <code>omarchy-shell tabanarchy status</code> gives both numbers.</p></details>
       <details><summary>Something broke. What now?</summary>
         <p>Delete the loader lines from <code>bindings.lua</code> and you're back on Omarchy's keys. Then <code>journalctl --user -t omarchy-shell | grep -i tabanarchy</code> and <code>tools/tabanarchy-update-check</code> usually say why.</p></details>
     </div>

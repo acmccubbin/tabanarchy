@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- `?` (or `/`) while the strip is open shows the main keys and the running version above it. If an
+  update is installed but not running yet, it says so.
+- `omarchy-shell tabanarchy status` reports `version` (running) and `installedVersion` (on disk).
+- The video, the README and the project page show it.
+
 ## 0.2.1 (2026-12-21)
 
 No change to the switcher itself.

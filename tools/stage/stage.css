@@ -96,7 +96,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 /* The strip. */
 .switcher { position: absolute; inset: 28px 0 0; }
 .switcher[hidden] { display: none; }
-.sw-card, .sw-row {
+.sw-card, .sw-row, .sw-help {
   position: absolute;
   background: rgba(14, 14, 18, 0.94);
   border: 1px solid #3a3a44;
@@ -147,6 +147,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 }
 .sw-detail { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .sw-row { padding: calc(14px * var(--u)); }
+.sw-help {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: calc(10px * var(--u)) calc(16px * var(--u));
+  border-radius: calc(10px * var(--u));
+  text-align: center;
+  white-space: pre;
+  line-height: 1.35;
+}
+.sw-help-keys { color: var(--text); font-size: calc(14px * var(--u)); }
+.sw-help-version { margin-top: calc(4px * var(--u)); color: var(--muted); font-size: calc(11px * var(--u)); }
 .sw-notch {
   position: absolute;
   top: calc(-7px * var(--u));
@@ -183,6 +194,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 .overlay { position: absolute; left: 0; right: 0; top: calc(38px * var(--u)); z-index: 20;
   display: flex; justify-content: center; align-items: center; gap: calc(18px * var(--u));
   pointer-events: none; }
+/* While the help is up, above the strip: along the bottom. */
+.overlay.low { top: auto; bottom: calc(60px * var(--u)); }
 .hud { display: flex; align-items: center; gap: calc(8px * var(--u)); }
 .cap { min-width: calc(48px * var(--u)); padding: calc(9px * var(--u)) calc(14px * var(--u));
   border: 1px solid #3a3a44; border-bottom-width: calc(4px * var(--u)); border-radius: calc(10px * var(--u));

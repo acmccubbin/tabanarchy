@@ -28,6 +28,25 @@ Item {
 
   readonly property string pluginId: "tabanarchy"
 
+  // The version of the code that is running. It is written here rather than read
+  // from manifest.json because an update replaces the files while the shell goes
+  // on running the old code until it restarts. tests/model.test.js checks that
+  // the two agree.
+  readonly property string version: "0.3.0"
+
+  // The version of the files on disk: a different one runs from the next login.
+  property string installedVersion: ""
+  FileView {
+    id: installedManifest
+    path: String(Qt.resolvedUrl("manifest.json")).replace(/^file:\/\//, "")
+    printErrors: false
+    onLoaded: {
+      var parsed = root.parseConfig(text())
+      root.installedVersion = parsed && typeof parsed.version === "string" ? parsed.version : ""
+    }
+    onLoadFailed: root.installedVersion = ""
+  }
+
   // Debug log to the shell journal while $XDG_RUNTIME_DIR/tabanarchy-debug
   // exists: journalctl --user -t omarchy-shell | grep tabanarchy-dbg
   property bool debug: false
@@ -289,6 +308,16 @@ Item {
     root.revealed = true
   }
 
+  // ? (or / without Shift) shows the keys and the version above the strip.
+  property bool helpShown: false
+  function toggleHelp() {
+    if (!root.opened) return
+    root.helpShown = !root.helpShown
+    if (root.helpShown) installedManifest.reload()
+    revealTimer.stop()
+    root.revealed = true
+  }
+
   function toggleGrouping() {
     if (!root.opened) return
     root.grouping = root.grouping === "app" ? "window" : "app"
@@ -378,6 +407,7 @@ Item {
     revealTimer.stop()
     root.opened = false
     root.revealed = false
+    root.helpShown = false
     root.entries = []
     root.windowsSnapshot = []
     root.selectedIndex = -1
@@ -449,14 +479,18 @@ Item {
     function commit(): void { root.commit() }
     function cancel(): void { root.cancel() }
     function toggleGrouping(): void { root.toggleGrouping() }
+    function toggleHelp(): void { root.toggleHelp() }
     function expand(): void { root.moveInList(1) }
     function collapse(): void { root.moveInList(-1) }
     function left(): void { root.across(-1) }
     function right(): void { root.across(1) }
     function status(): string {
       return JSON.stringify({
+        version: root.version,
+        installedVersion: root.installedVersion,
         opened: root.opened,
         revealed: root.revealed,
+        helpShown: root.helpShown,
         mode: root.mode,
         grouping: root.grouping,
         windowIndex: root.windowIndex,
@@ -510,6 +544,7 @@ Item {
         else if (key === Qt.Key_Down) root.moveInList(1)
         else if (key === Qt.Key_Up) root.moveInList(-1)
         else if (key === Qt.Key_Return || key === Qt.Key_Enter) root.commit()
+        else if (key === Qt.Key_Question || key === Qt.Key_Slash) { if (!event.isAutoRepeat) root.toggleHelp() }
         else return
         event.accepted = true
       }
@@ -663,6 +698,57 @@ Item {
           var count = item.windows.length
           return count > 1 ? strings.tn("label.appWindows", count).arg(name).arg(Commons.I18n.formatNumber(count)) : name
         }
+      }
+    }
+
+    // The help, above the strip because the window row opens under it. Sized to
+    // its text, as the strip can be as narrow as one app.
+    Rectangle {
+      id: help
+      visible: root.revealed && root.helpShown
+      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.bottom: card.top
+      anchors.bottomMargin: Style.space(14)
+      width: Math.min(Math.max(helpKeys.implicitWidth, helpVersion.implicitWidth) + overlay.pad * 2, parent.width - Style.gapsOut * 4)
+      height: helpKeys.height + Style.spacing.sm + helpVersion.height + overlay.pad * 2
+      radius: Math.max(Style.cornerRadius, Style.space(10))
+      color: Commons.Color.popups.background
+      border.color: Commons.Color.popups.border
+      border.width: Style.normalBorderWidth
+
+      // Swallow clicks on the help itself.
+      MouseArea { anchors.fill: parent }
+
+      Text {
+        id: helpKeys
+        x: overlay.pad
+        y: overlay.pad
+        width: parent.width - overlay.pad * 2
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        text: strings.t("help.keys")
+      }
+
+      Text {
+        id: helpVersion
+        anchors.top: helpKeys.bottom
+        anchors.topMargin: Style.spacing.sm
+        x: overlay.pad
+        width: parent.width - overlay.pad * 2
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        color: Commons.Color.popups.text
+        opacity: 0.6
+        font.family: Style.font.family
+        font.pixelSize: Style.font.caption
+        text: root.installedVersion && root.installedVersion !== root.version
+          ? strings.t("help.versionPending").arg(root.version).arg(root.installedVersion)
+          : strings.t("help.version").arg(root.version)
       }
     }
 

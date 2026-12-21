@@ -6,5 +6,10 @@ const STRINGS = {
     "other": "%1 · %2 windows"
   },
   "row.workspace": "Workspace %1",
-  "row.minimized": "Minimized"
+  "row.minimized": "Minimized",
+  "help.keys": "Tab next  ·  ` back  ·  ↓ windows  ·  ← → move  ·  Esc cancel",
+  "help.version": "Tabanarchy %1",
+  "help.versionPending": "Tabanarchy %1  ·  %2 is installed and runs from your next login"
 }
+// From manifest.json.
+const VERSION = "0.3.0"

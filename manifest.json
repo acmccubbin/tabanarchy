@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "tabanarchy",
   "name": "Tabanarchy",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "author": "Tabanarchy contributors",
   "license": "MIT",
   "description": "A macOS-style app switcher: hold Super, tap Tab",

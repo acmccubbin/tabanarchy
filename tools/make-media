@@ -89,7 +89,8 @@ async function launch() {
   const close = () => {
     socket.close();
     child.kill();
-    fs.rmSync(profile, { recursive: true, force: true });
+    // The browser may still be writing to it for a moment.
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   };
   return { send, next, close };
 }
@@ -129,6 +130,8 @@ const KEYS = {
   tab: { key: 'Tab', code: 'Tab', vk: 9, label: 'Tab' },
   grave: { key: '`', code: 'Backquote', vk: 192, label: '`', glyph: true },
   down: { key: 'ArrowDown', code: 'ArrowDown', vk: 40, label: '↓', glyph: true },
+  escape: { key: 'Escape', code: 'Escape', vk: 27, label: 'Esc' },
+  help: { key: '?', code: 'Slash', vk: 191, label: '?', glyph: true },
   right: { key: 'ArrowRight', code: 'ArrowRight', vk: 39, label: '→', glyph: true },
 };
 
@@ -145,6 +148,14 @@ async function camera(cdp) {
     const slow = (timer) => (fn, ms = 0, ...args) => timer(fn, ms * ${SLOW}, ...args);
     window.setTimeout = slow(window.setTimeout.bind(window));
     window.setInterval = slow(window.setInterval.bind(window));
+    // A screenshot waits for the next redraw, and on a still page there is none: keep one
+    // all but invisible pixel changing.
+    const pixel = document.createElement('i');
+    pixel.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.02;z-index:99';
+    document.body.append(pixel);
+    let odd = false;
+    const flicker = () => { odd = !odd; pixel.style.background = odd ? '#000' : '#fff'; requestAnimationFrame(flicker); };
+    flicker();
     return true;
   })()`);
   const frames = [];
@@ -191,6 +202,7 @@ function director(cdp, cam) {
   return {
     wait: cam.wait,
     caption: (text) => evaluate(cdp, `stage.caption(${JSON.stringify(text)})`),
+    low: (on) => evaluate(cdp, `stage.low(${on})`),
     async holdSuper() { superHeld = true; await key('keyDown', KEYS.super); await showKeys(); },
     async releaseSuper() { superHeld = false; tapped = null; await key('keyUp', KEYS.super); await showKeys(); },
     async tap(name, hold = 170) {
@@ -292,6 +304,26 @@ async function film(d) {
   await d.wait(1500);
   await d.expect('Music');
 
+  // ? shows the keys and the version.
+  await d.low(true);
+  await d.caption('Forgot a key? Press ?');
+  await d.wait(700);
+  await d.holdSuper();
+  await d.wait(300);
+  // Back onto Music at once: it has one window, so no window row covers the caption.
+  await d.tap('tab', 90);
+  await d.tap('grave', 90);
+  await d.wait(700);
+  await d.tap('help');
+  await d.wait(2800);
+  await d.tap('escape');
+  await d.wait(350);
+  await d.releaseSuper();
+  await d.low(false);
+  await d.caption('');
+  await d.wait(600);
+  await d.expect('Music');
+
   // A quick tap flips straight back, without the strip.
   await d.caption('A quick tap flips back');
   await d.wait(800);
@@ -334,6 +366,9 @@ async function record() {
     const concat = path.join(work, 'frames.txt');
     fs.writeFileSync(concat, list.join('\n') + '\n');
     const rate = frames.length / end;
+    // A screenshot that came late would show a later moment than it is filed under.
+    const gap = Math.max(...frames.map((frame, i) => (i + 1 < frames.length ? frames[i + 1].time : end) - frame.time));
+    if (gap > 0.3) throw new Error(`a screenshot took ${gap.toFixed(1)} s of film; try again`);
     if (rate < FPS * 0.8) console.warn(`make-media: only ${rate.toFixed(0)} screenshots a second of film; raise SLOW for a smoother one`);
 
     const ffmpeg = (...args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -341,7 +376,7 @@ async function record() {
     const mp4 = path.join(ROOT, 'docs', 'media', 'demo.mp4');
     ffmpeg(...input, '-vf', `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p`,
       '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-movflags', '+faststart', '-an', mp4);
-    console.log(`make-media: docs/media/demo.mp4 (${end.toFixed(1)} s, ${rate.toFixed(0)} screenshots a second)`);
+    console.log(`make-media: docs/media/demo.mp4 (${end.toFixed(1)} s, ${rate.toFixed(0)} screenshots a second, longest gap ${gap.toFixed(2)} s)`);
 
     const gif = path.join(ROOT, 'preview.gif');
     ffmpeg(...input, '-vf',

@@ -569,7 +569,7 @@ details.ref[open] > summary::after { content: "\2212"; }
 details.ref > .table-wrap, details.ref > p { margin-bottom: 10px; }
 
 /* Feature cards */
-.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .cards article {
   padding: 18px 18px 16px;
   border: 1px solid var(--line);

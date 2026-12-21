@@ -129,7 +129,7 @@
   const REVEAL_DELAY = 250;   // the revealDelay setting's default
   const state = {
     opened: false, revealed: false, mode: 'all', grouping: 'app', scope: 'all',
-    entries: [], selectedIndex: -1, windowIndex: -1,
+    entries: [], selectedIndex: -1, windowIndex: -1, helpShown: false,
     lastPointer: null, hoverArmed: false,
   };
   let revealTimer = 0;
@@ -206,10 +206,17 @@
     render();
   }
 
+  function toggleHelp() {
+    if (!state.opened) return;
+    state.helpShown = !state.helpShown;
+    reveal();
+    render();
+  }
+
   function close() {
     clearTimeout(revealTimer);
     clearTimeout(armTimer);
-    Object.assign(state, { opened: false, revealed: false, entries: [], selectedIndex: -1, windowIndex: -1, lastPointer: null, hoverArmed: false });
+    Object.assign(state, { opened: false, revealed: false, entries: [], selectedIndex: -1, windowIndex: -1, helpShown: false, lastPointer: null, hoverArmed: false });
     render();
   }
 
@@ -282,6 +289,10 @@
       html += `<div class="sw-row"><span class="sw-notch"></span><div class="sw-cells">${cells}</div>`
         + `<div class="sw-detail">${esc(target ? target.title : '')}</div></div>`;
     }
+    if (state.helpShown) {
+      html += `<div class="sw-help"><div class="sw-help-keys">${esc(t('help.keys'))}</div>`
+        + `<div class="sw-help-version">${esc(fill(t('help.version'), VERSION))}</div></div>`;
+    }
     switcher.innerHTML = html;
 
     // Previews: each pretend window is drawn at 640 x 400, scaled into its frame.
@@ -296,6 +307,12 @@
       const left = selTile.offsetLeft - tilesBox.offsetLeft;
       if (left < tilesBox.scrollLeft) tilesBox.scrollLeft = left;
       else if (left + selTile.offsetWidth > tilesBox.scrollLeft + tilesBox.clientWidth) tilesBox.scrollLeft = left + selTile.offsetWidth - tilesBox.clientWidth;
+    }
+    // The help sits above the strip.
+    const help = switcher.querySelector('.sw-help');
+    if (help) {
+      const card = switcher.querySelector('.sw-card').getBoundingClientRect();
+      help.style.top = `${card.top - switcher.getBoundingClientRect().top - 12 - help.offsetHeight}px`;
     }
     // The window row hangs under its app, its notch pointing at the tile.
     const row = switcher.querySelector('.sw-row');
@@ -342,6 +359,7 @@
     else if (key === 'ArrowUp') moveInList(-1);
     else if (code === 'Backquote') step('all', -1);
     else if (key === 'Enter') commit();
+    else if (key === '?' || key === '/') toggleHelp();
     else if (key === 'Escape') cancel();
     else handled = false;
     if (handled) event.preventDefault();
@@ -375,7 +393,7 @@
     const tile = event.target.closest('[data-index]');
     if (cell) { state.windowIndex = Number(cell.dataset.row); commit(); }
     else if (tile) { select(Number(tile.dataset.index)); commit(); }
-    else if (!event.target.closest('.sw-card, .sw-row')) cancel();
+    else if (!event.target.closest('.sw-card, .sw-row, .sw-help')) cancel();
     desk.focus();
   });
   switcher.addEventListener('wheel', (event) => {
@@ -406,6 +424,8 @@
     // keys: [{ label, down, mouse, glyph }], shown joined by "+" (glyph: a one-character key, drawn bigger)
     keys(keys) { hud.innerHTML = keys.map(cap).join('<span class="plus">+</span>'); },
     caption(text) { caption.textContent = text || ''; },
+    // The caption and the keys along the bottom instead, out of the help's way.
+    low(on) { $('.overlay').classList.toggle('low', on); },
     pointer(x, y, shown = true, clicking = false) {
       pointer.toggleAttribute('hidden', !shown);   // an <svg> has no .hidden property
       const box = desk.getBoundingClientRect();   // x, y are page coordinates, as the mouse's

@@ -8,7 +8,7 @@ Thanks for looking. Tabanarchy is small and young, so the most useful help right
 Open an issue with:
 
 - your Omarchy and Hyprland versions: `omarchy version` and `hyprctl version | head -1`;
-- your Tabanarchy version (`version` in `manifest.json`);
+- your Tabanarchy version (press `?` in the open strip, or `omarchy-shell tabanarchy status`);
 - your monitors, if more than one (`hyprctl monitors`), and keyboard layout if not US;
 - what you did, what you expected, and what happened;
 - the log: `journalctl --user -t omarchy-shell -b | grep -i tabanarchy`, and
