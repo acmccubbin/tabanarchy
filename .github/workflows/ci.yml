@@ -28,8 +28,10 @@ jobs:
         run: node tests/model.test.js
       - name: Setup command
         run: bash tests/setup.test.sh
+      - name: Installer
+        run: bash tests/install-local.test.sh
       - name: Shell scripts
-        run: shellcheck tools/install-local.sh tools/setup tools/tabanarchy-update-check tests/setup.test.sh
+        run: shellcheck tools/install-local.sh tools/setup tools/tabanarchy-update-check tests/*.sh
       - name: Manifest and translations parse
         run: |
           jq -e '.schemaVersion == 1 and .id == "tabanarchy" and (.entryPoints | has("service") and has("menu"))' manifest.json

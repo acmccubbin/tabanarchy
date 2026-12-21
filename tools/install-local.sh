@@ -10,20 +10,65 @@ set -euo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 dest="$HOME/.config/omarchy/plugins/tabanarchy"
 
+plugins=$(dirname "$dest")
+hook_dir="$HOME/.config/omarchy/hooks/post-update.d"
+hook="$hook_dir/tabanarchy-update-check"
+
+fail() { echo "install-local: $*" >&2; exit 1; }
+
+# Is the hook of that name this project's? Every version has the same second line.
+our_hook() {
+  [[ -f $hook && ! -L $hook ]] &&
+    [[ $(sed -n 2p "$hook") == "$(sed -n 2p "$src/tools/tabanarchy-update-check")" ]]
+}
+hook_exists() { [[ -e $hook || -L $hook ]]; }
+
+# Only ever replace or remove Tabanarchy.
+if [[ -L $dest ]]; then
+  fail "$dest is a link to $(readlink "$dest"); remove it first"
+elif [[ -e $dest && $(jq -r '.id' "$dest/manifest.json" 2>/dev/null) != tabanarchy ]]; then
+  fail "$dest holds something other than Tabanarchy; it was left alone"
+fi
+
 if [[ ${1:-} == "--remove" ]]; then
   omarchy plugin remove tabanarchy --yes
-  rm -f "$HOME/.config/omarchy/hooks/post-update.d/tabanarchy-update-check"
+  if our_hook; then
+    rm -f -- "$hook"
+  elif hook_exists; then
+    echo "Left alone, as it isn't Tabanarchy's: $hook"
+  fi
   exit 0
 fi
 
-mkdir -p "$dest"
-rsync -a --delete \
+# Copy to a private folder outside the plugin folder and validate that; what is
+# installed isn't touched until the copy is known to be good.
+mkdir -p "$plugins"
+stage=$(mktemp -d "$HOME/.config/omarchy/.tabanarchy-install.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+new="$stage/tabanarchy"
+mkdir "$new"
+rsync -a \
   --include='/manifest.json' --include='/*.qml' --include='/*.js' \
   --include='/i18n/***' --include='/hypr/***' --include='/LICENSE' --include='/README.md' \
   --exclude='*' \
-  "$src/" "$dest/"
+  "$src/" "$new/"
+touch "$new/.local-copy"   # made here, so the next install may delete it
+omarchy plugin validate "$new"
 
-omarchy plugin validate "$dest"
+if [[ -e $dest ]]; then
+  old="$stage/old"
+  mv -T -- "$dest" "$old"
+  mv -T -- "$new" "$dest" || { mv -T -- "$old" "$dest"; fail "couldn't put the new copy in place; the old one is back"; }
+  if [[ ! -e $old/.local-copy ]]; then
+    # From GitHub, or changed by hand: keep it, named as omarchy plugin remove does.
+    backup="$plugins/.tabanarchy.bak.$(date -u +%Y%m%d%H%M%S)"
+    mv -T -- "$old" "$backup"
+    echo "The copy that was installed is now $backup"
+  fi
+else
+  mv -T -- "$new" "$dest"
+fi
+
 if ! jq -e '.plugins // [] | map(select(.id == "tabanarchy")) | length > 0' "$HOME/.config/omarchy/shell.json" >/dev/null; then
   # The shell doesn't know a brand-new plugin until it has looked again.
   omarchy-shell shell rescanPlugins >/dev/null
@@ -34,11 +79,15 @@ if ! jq -e '.plugins // [] | map(select(.id == "tabanarchy")) | length > 0' "$HO
   omarchy plugin enable tabanarchy
 fi
 # After every omarchy update, check that it still works (silent unless not).
-hook_dir="$HOME/.config/omarchy/hooks/post-update.d"
-mkdir -p "$hook_dir"
-install -m 755 "$src/tools/tabanarchy-update-check" "$hook_dir/tabanarchy-update-check"
 echo "Installed to $dest"
-echo "Installed the post-update check: $hook_dir/tabanarchy-update-check"
+if hook_exists && ! our_hook; then
+  echo "Left alone, as it isn't Tabanarchy's: $hook" >&2
+else
+  mkdir -p "$hook_dir"
+  install -m 755 "$src/tools/tabanarchy-update-check" "$stage/hook"
+  mv -fT -- "$stage/hook" "$hook"
+  echo "Installed the post-update check: $hook"
+fi
 
 shell_answers() { omarchy-shell shell ping >/dev/null 2>&1; }
 old_shell_running() { pgrep -u "$UID" -f '^quickshell .*/shell$' >/dev/null; }

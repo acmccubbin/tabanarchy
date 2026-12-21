@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 (2026-12-21)
+
+From the plugin marketplace's review:
+
+- `tools/setup` replaces `bindings.lua` in one step or not at all, and leaves it alone if something
+  else changes it in the meantime, also when putting it back after a Hyprland error.
+- `tools/install-local.sh` validates the new copy before touching the installed one, keeps an
+  installed copy it didn't make itself, and never replaces or removes an update hook, plugin folder
+  or link that isn't Tabanarchy's.
+- The debug log is switched with `omarchy-shell tabanarchy debug on` (or `off`) instead of a marker
+  file, which could be looked for in `/tmp`.
+
 ## 0.4.1 (2026-12-21)
 
 - Nothing happens behind the lock screen: the strip opens, takes window previews and switches only

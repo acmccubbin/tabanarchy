@@ -119,7 +119,8 @@ strip.
 
 From a clone instead: `tools/install-local.sh` copies the plugin into
 `~/.config/omarchy/plugins/tabanarchy`, enables it, restarts the shell and installs the update
-check. Then run `tools/setup` for the keys.
+check. A copy from GitHub that was installed before is kept beside it, as
+`.tabanarchy.bak.<date>`. Then run `tools/setup` for the keys.
 
 ## Settings
 

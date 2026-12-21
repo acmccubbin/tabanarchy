@@ -3,7 +3,9 @@
 #   tools/setup            add the loader lines to ~/.config/hypr/bindings.lua
 #   tools/setup --remove   take them out again
 # It keeps a copy of bindings.lua first, touches nothing else in it, and puts the
-# copy back if Hyprland reports an error it didn't report before.
+# copy back if Hyprland reports an error it didn't report before. The file is
+# replaced in one step or not at all, and never if something else changed it
+# in the meantime.
 set -euo pipefail
 
 bindings="$HOME/.config/hypr/bindings.lua"
@@ -22,11 +24,15 @@ action=add
 case ${1:-} in
   "") ;;
   --remove) action=remove ;;
-  -h | --help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  -h | --help) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 0 ;;
   *) fail "unknown option: $1 (see --help)" ;;
 esac
 
 [[ -f $bindings ]] || fail "$bindings not found; this needs Omarchy's Lua Hyprland config"
+# bindings.lua may be a link into dotfiles: work on the file it leads to, so the
+# link stays. Settled once, here; replace() checks that it still leads there.
+target=$(readlink -e -- "$bindings") || fail "can't tell which file $bindings leads to"
+[[ -O $target && -w $target ]] || fail "$target isn't yours to change"
 
 # Over SSH there is no Hyprland session in the environment: use the newest.
 if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} && -d ${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr ]]; then
@@ -37,9 +43,29 @@ fi
 running() { hyprctl version >/dev/null 2>&1; }
 errors() { hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d'; }
 
-loaded() { grep -vE '^[[:space:]]*--' "$bindings" | grep -qF 'tabanarchy/hypr/tabanarchy.lua'; }
+before=""
+running && before=$(errors)
 
-text=$(cat "$bindings"; printf x)   # the x keeps the newlines at the end
+# A private folder beside the file, so that moving a file over it is one step.
+work=$(mktemp -d -- "$(dirname -- "$target")/.tabanarchy-setup.XXXXXX") ||
+  fail "can't write to $(dirname -- "$target"); nothing was changed"
+trap 'rm -rf -- "$work"' EXIT
+identity() { stat -c '%d:%i' -- "$target"; }
+
+# replace <new> <expected> <identity>: put <new> in the target's place, if the
+# target is still that very file with the contents of <expected>.
+replace() {
+  [[ $(readlink -e -- "$bindings") == "$target" && $(identity) == "$3" ]] || return 1
+  cmp -s -- "$target" "$2" || return 1
+  mv -fT -- "$1" "$target"
+}
+
+read_from=$(identity)
+cp -a -- "$target" "$work/original"
+
+loaded() { grep -vE '^[[:space:]]*--' "$work/original" | grep -qF 'tabanarchy/hypr/tabanarchy.lua'; }
+
+text=$(cat "$work/original"; printf x)   # the x keeps the newlines at the end
 text=${text%x}
 if [[ $action == add ]]; then
   loaded && { echo "Already set up: $bindings loads Tabanarchy's keys."; exit 0; }
@@ -60,21 +86,30 @@ else
   new=${text/"$block"/}
 fi
 
-before=""
-running && before=$(errors)
+# Written in full and on the disk before it takes the file's place; copied from
+# the original first, to have its permissions.
+cp -a -- "$work/original" "$work/new"
+{ printf '%s' "$new" >"$work/new" && sync -- "$work/new"; } ||
+  fail "couldn't write the new file; $bindings is unchanged"
+cp -a -- "$work/new" "$work/written"
 backup="$bindings.bak.$(date +%s)"
 while [[ -e $backup ]]; do backup+=".1"; done
-cp -p -- "$bindings" "$backup"
-printf '%s' "$new" >"$bindings"   # written in place: bindings.lua may be a link into dotfiles
+cp -a -- "$work/original" "$backup"
+written=$(stat -c '%d:%i' -- "$work/new")
+if ! replace "$work/new" "$work/original" "$read_from"; then
+  rm -f -- "$backup"
+  fail "$bindings was changed by something else just now, so it was left alone; run this again"
+fi
 
 if running; then
   hyprctl reload >/dev/null
   sleep "${TABANARCHY_SETTLE:-1}"
   after=$(errors)
   if [[ -n $after && $after != "$before" ]]; then
-    cat -- "$backup" >"$bindings"
-    hyprctl reload >/dev/null
     echo "$after" >&2
+    replace "$work/original" "$work/written" "$written" ||
+      fail "Hyprland reported the error above. $bindings has been changed again since, so it was left alone; the version from before is $backup"
+    hyprctl reload >/dev/null
     fail "Hyprland reported the error above, so $bindings is back as it was"
   fi
 else

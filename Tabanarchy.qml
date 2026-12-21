@@ -32,7 +32,7 @@ Item {
   // from manifest.json because an update replaces the files while the shell goes
   // on running the old code until it restarts. tests/model.test.js checks that
   // the two agree.
-  readonly property string version: "0.4.1"
+  readonly property string version: "0.4.2"
 
   // The version of the files on disk: a different one runs from the next login.
   property string installedVersion: ""
@@ -47,17 +47,10 @@ Item {
     onLoadFailed: root.installedVersion = ""
   }
 
-  // Debug log to the shell journal while $XDG_RUNTIME_DIR/tabanarchy-debug
-  // exists: journalctl --user -t omarchy-shell | grep tabanarchy-dbg
+  // Debug log to the shell journal, until the shell restarts or it's turned off:
+  //   omarchy-shell tabanarchy debug on    (or off)
+  //   journalctl --user -t omarchy-shell | grep tabanarchy-dbg
   property bool debug: false
-  FileView {
-    path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/tabanarchy-debug"
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: root.debug = true
-    onLoadFailed: root.debug = false
-  }
   function dbg(message) {
     if (root.debug) console.log("tabanarchy-dbg " + message + " t=" + Date.now())
   }
@@ -570,6 +563,10 @@ Item {
     function collapse(): void { root.moveInList(-1) }
     function left(): void { root.across(-1) }
     function right(): void { root.across(1) }
+    function debug(state: string): string {
+      root.debug = state === "on"
+      return root.debug ? "on" : "off"
+    }
     function status(): string {
       return JSON.stringify({
         version: root.version,
