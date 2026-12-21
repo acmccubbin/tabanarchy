@@ -26,8 +26,8 @@ Security problems: see [SECURITY.md](SECURITY.md), not a public issue.
   listed under "What it changes in Omarchy" in the README, and anything that only matters during
   a switch goes in the submap.
 - Logic that can live outside QML goes in `Model.js` with a test in `tests/model.test.js`. Run
-  `node tests/model.test.js` before a pull request; CI runs it too, with shellcheck and the JSON
-  checks.
+  `node tests/model.test.js`, `bash tests/setup.test.sh` and `bash tests/install-local.test.sh`
+  before a pull request; CI runs them too, with shellcheck and the JSON checks.
 - Text shown on screen goes through `i18n/en.json`, and displayed text uses
   `textFormat: Text.PlainText`: window titles come from other programs.
 - The README is the source for the project page: after changing it, `Model.js` or

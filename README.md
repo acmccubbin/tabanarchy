@@ -8,6 +8,8 @@ We don't make the rules.
 
 Not affiliated with or endorsed by Omarchy or Apple.
 
+Listed on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=tabanarchy).
+
 **Status: beta.** Tested on a laptop and on a desktop with multiple monitors, both
 running Omarchy 4.6 with Hyprland 0.57.2. Reports from other setups are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -191,10 +193,11 @@ Changes apply the next time the strip opens.
   entry point (`omarchy-shell shell summon tabanarchy` opens the strip).
 - Scripts and testing: `omarchy-shell tabanarchy next all|workspace`, `prev …`, `commit`,
   `cancel`, `toggleGrouping`, `expand` / `collapse` (into and out of the window row),
-  `left` / `right`, `toggleHelp`, `status` (includes the running and the installed version).
+  `left` / `right`, `toggleHelp`, `status` (includes the running and the installed version),
+  `debug on|off` (a log in `journalctl --user -t omarchy-shell`, until the shell restarts).
 
-Tests: `node tests/model.test.js` (the switching logic) and `bash tests/setup.test.sh`
-(`tools/setup`).
+Tests: `node tests/model.test.js` (the switching logic), `bash tests/setup.test.sh`
+(`tools/setup`) and `bash tests/install-local.test.sh` (`tools/install-local.sh`).
 
 ## How it was made
 

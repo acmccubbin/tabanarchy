@@ -55,6 +55,7 @@
     <div class="cta">
       <a class="button primary" href="#install">Install</a>
       <a class="button repo-link" href="#install" hidden>GitHub</a>
+      <a class="button" href="https://plugins.omarchy.org/plugin.html?id=tabanarchy">Plugin marketplace</a>
       <span class="version" hidden>Latest: <a class="version-link" href="#">v<span class="version-number"></span></a></span>
     </div>
 
@@ -107,7 +108,7 @@
 
   <section id="install">
     <h2>Install</h2>
-    <p class="intro-text">Three steps, a couple of minutes, on Omarchy 4.6 or later (Hyprland 0.57 or later). Every step can be undone.</p>
+    <p class="intro-text">Three steps, a couple of minutes, on Omarchy 4.6 or later (Hyprland 0.57 or later). Every step can be undone. Also on the <a href="https://plugins.omarchy.org/plugin.html?id=tabanarchy">Omarchy plugin marketplace</a>, which points here.</p>
     <ol class="steps">
       <li>
         <h3>Add the plugin</h3>
@@ -206,7 +207,8 @@ omarchy-shell tabanarchy expand          # down into the selected app's windows 
 omarchy-shell tabanarchy left            # along the windows or apps (right: the other way)
 omarchy-shell tabanarchy commit          # switch now (cancel: close without switching)
 omarchy-shell tabanarchy toggleHelp      # the keys and the version, while the strip is open
-omarchy-shell tabanarchy status          # the versions, what's open and what's selected, as JSON</code></pre>
+omarchy-shell tabanarchy status          # the versions, what's open and what's selected, as JSON
+omarchy-shell tabanarchy debug on        # a log in journalctl --user -t omarchy-shell (debug off: stop)</code></pre>
     </details>
   </section>
 
@@ -265,7 +267,7 @@ omarchy-shell tabanarchy status          # the versions, what's open and what's 
 <footer>
   <p>
     Tabanarchy &middot; MIT licensed &middot; written with Claude, under human direction and testing &middot;
-    <span class="version" hidden><a class="version-link" href="#">v<span class="version-number"></span></a> &middot; </span><a href="#">back to the switcher</a><span class="repo-foot" hidden> &middot; <a class="repo-link" href="#install">source on GitHub</a></span>
+    <span class="version" hidden><a class="version-link" href="#">v<span class="version-number"></span></a> &middot; </span><a href="#">back to the switcher</a><span class="repo-foot" hidden> &middot; <a class="repo-link" href="#install">source on GitHub</a></span> &middot; <a href="https://plugins.omarchy.org/plugin.html?id=tabanarchy">plugin marketplace</a>
   </p>
 </footer>
 
