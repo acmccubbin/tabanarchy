@@ -1,6 +1,8 @@
 #!/bin/bash
 # Tests for tools/setup, in a throwaway home with a stand-in hyprctl.
 #   bash tests/setup.test.sh
+# The helpers below run through check(), which shellcheck can't follow.
+# shellcheck disable=SC2329
 set -uo pipefail
 
 setup="$(cd "$(dirname "$0")/.." && pwd)/tools/setup"
