@@ -32,7 +32,7 @@ Item {
   // from manifest.json because an update replaces the files while the shell goes
   // on running the old code until it restarts. tests/model.test.js checks that
   // the two agree.
-  readonly property string version: "0.4.0"
+  readonly property string version: "0.4.1"
 
   // The version of the files on disk: a different one runs from the next login.
   property string installedVersion: ""
@@ -221,10 +221,77 @@ Item {
     }
   }
 
+  // ---- The lock screen ----------------------------------------------------
+  //
+  // Hyprland runs none of the key bindings while the session is locked, but
+  // omarchy-shell calls still get here. So nothing is shown, previewed or
+  // switched to without the lock service saying the session is unlocked. It has
+  // no signal a service plugin can follow, so it is asked on opening, four times
+  // a second while open, and once more before switching. An answer holds for
+  // 750 ms: a late or failed one closes the strip.
+
+  property bool unlocked: false
+  // Counts the strips opened, so an answer meant for an earlier one is ignored.
+  property int session: 0
+
+  function askLock() {
+    if (lockCheck.running) return   // its answer is on the way
+    lockCheck.session = root.session
+    lockCheck.running = true
+  }
+
+  function lockAnswered(session, text) {
+    root.dbg("lock answer '" + text + "' for " + session + " of " + root.session + " opened=" + root.opened)
+    if (!root.opened) return
+    if (session !== root.session) {
+      Qt.callLater(root.askLock)
+      return
+    }
+    if (text !== "false") {
+      if (text !== "true") console.warn("tabanarchy: no answer from the lock service, not opening")
+      root.close()
+      return
+    }
+    root.unlocked = true
+    lockLease.restart()
+    if (root.pendingWindow) {
+      var window = root.pendingWindow
+      root.close()
+      root.bringForward(window)
+    } else if (root.revealWanted) {
+      root.reveal()
+    }
+  }
+
+  Process {
+    id: lockCheck
+    property int session: 0
+    command: ["omarchy-shell", "lock", "isLocked"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.lockAnswered(lockCheck.session, String(text).trim())
+    }
+  }
+  Timer {
+    interval: 250
+    repeat: true
+    running: root.opened
+    onTriggered: root.askLock()
+  }
+  Timer {
+    id: lockLease
+    interval: 750
+    onTriggered: root.close()
+  }
+
   // ---- Switching ---------------------------------------------------------
 
   property bool opened: false
+  // The strip is on screen. Only reveal() sets it, and only once unlocked.
   property bool revealed: false
+  property bool revealWanted: false
+  // The window let go on, until the lock service has answered.
+  property var pendingWindow: null
   property string mode: "all"         // "all" (Super+Tab) or "workspace" (Alt+Tab)
   property string grouping: "app"
   property string scope: "all"
@@ -255,6 +322,12 @@ Item {
   // background picker marks its selection.
   readonly property color highlight: Commons.Color.accent
 
+  function reveal() {
+    revealTimer.stop()
+    root.revealWanted = !root.unlocked
+    root.revealed = root.unlocked
+  }
+
   function rebuild(keepSelection) {
     var previous = keepSelection ? root.selectedEntry : null
     root.entries = Model.buildEntries(root.windowsSnapshot, root.grouping, root.scope, root.here())
@@ -263,13 +336,13 @@ Item {
 
   function step(requestedMode, direction) {
     root.dbg("step " + requestedMode + " " + direction + " opened=" + root.opened)
+    if (root.pendingWindow) return   // already switching
     var m = requestedMode === "workspace" ? "workspace" : "all"
     if (root.opened && root.mode === m) {
       root.selectedIndex = Model.wrap(root.selectedIndex, direction, root.entries.length)
       // A second Tab means browsing, not a quick switch back: show the strip
       // now rather than at the end of the reveal delay.
-      revealTimer.stop()
-      root.revealed = true
+      root.reveal()
       return
     }
     var settings = Model.settingsFor(m, root.pluginConfig)
@@ -284,7 +357,10 @@ Item {
       return
     }
     root.selectedIndex = Model.initialIndex(root.entries, root.activeAddress, direction)
+    root.session++
     root.opened = true
+    lockLease.restart()
+    root.askLock()
     revealTimer.restart()
   }
 
@@ -304,8 +380,7 @@ Item {
     if (!root.opened || count === 0) return
     var start = Model.windowEntries(root.selectedEntry, root.activeAddress).index
     root.windowIndex = Model.windowStep(root.windowIndex, direction, count, start)
-    revealTimer.stop()
-    root.revealed = true
+    root.reveal()
   }
 
   // ? (or / without Shift) shows the keys and the version above the strip.
@@ -314,8 +389,7 @@ Item {
     if (!root.opened) return
     root.helpShown = !root.helpShown
     if (root.helpShown) installedManifest.reload()
-    revealTimer.stop()
-    root.revealed = true
+    root.reveal()
   }
 
   function toggleGrouping() {
@@ -334,10 +408,18 @@ Item {
 
   function commit() {
     root.dbg("commit opened=" + root.opened + " index=" + root.selectedIndex)
-    if (!root.opened) return
+    if (!root.opened || root.pendingWindow) return
     var window = root.selectedWindow
-    root.close()
-    if (window) root.bringForward(window)
+    if (!window) {
+      root.close()
+      return
+    }
+    // Off the screen at once; lockAnswered() switches, a few milliseconds later.
+    revealTimer.stop()
+    root.revealWanted = false
+    root.revealed = false
+    root.pendingWindow = window
+    root.askLock()
   }
 
   function cancel() {
@@ -405,8 +487,12 @@ Item {
 
   function close() {
     revealTimer.stop()
+    lockLease.stop()
     root.opened = false
+    root.unlocked = false
     root.revealed = false
+    root.revealWanted = false
+    root.pendingWindow = null
     root.helpShown = false
     root.entries = []
     root.windowsSnapshot = []
@@ -449,7 +535,7 @@ Item {
     id: revealTimer
     interval: root.revealDelay
     repeat: false
-    onTriggered: if (root.opened) root.revealed = true
+    onTriggered: if (root.opened) root.reveal()
   }
 
   // The key bindings (hypr/tabanarchy.lua) reach these through Hyprland's
@@ -494,10 +580,10 @@ Item {
         mode: root.mode,
         grouping: root.grouping,
         windowIndex: root.windowIndex,
-        listedWindows: root.listedWindows.map(function(w) { return w.address }),
+        listedWindows: !root.unlocked ? [] : root.listedWindows.map(function(w) { return w.address }),
         scope: root.scope,
         selectedIndex: root.selectedIndex,
-        entries: root.entries.map(function(e) {
+        entries: !root.unlocked ? [] : root.entries.map(function(e) {
           return { key: e.key, name: root.nameFor(e), windows: e.windows.map(function(w) { return w.address }) }
         }),
         history: root.history.length,
@@ -510,11 +596,12 @@ Item {
 
   OverlayWindow {
     id: overlay
-    // Mapped as soon as a switch starts, so it holds the keyboard and sees the
+    // Mapped as soon as a switch starts and the session is known to be unlocked
+    // (a few milliseconds), so it holds the keyboard and sees the
     // modifier let go even on a quick tap; Hyprland's own release bind doesn't
     // fire after Tab was pressed during the hold. The strip itself stays
     // invisible until revealTimer, so a quick tap draws nothing.
-    shown: root.opened
+    shown: root.opened && root.unlocked
     WlrLayershell.namespace: "tabanarchy"
 
     onShownChanged: if (shown) Qt.callLater(function() { keyCatcher.forceActiveFocus() })
@@ -844,7 +931,7 @@ Item {
               anchors.centerIn: parent
               width: windowRow.previewWidth
               height: windowRow.previewHeight
-              captureSource: cell.modelData.toplevel ? cell.modelData.toplevel.wayland : null
+              captureSource: root.unlocked && cell.modelData.toplevel ? cell.modelData.toplevel.wayland : null
               live: false
               paintCursor: false
               constraintSize: Qt.size(windowRow.previewWidth * 2, windowRow.previewHeight * 2)

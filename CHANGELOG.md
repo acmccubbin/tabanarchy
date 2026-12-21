@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-21)
+
+- Nothing happens behind the lock screen: the strip opens, takes window previews and switches only
+  while Omarchy's lock service says the session is unlocked, and closes if the screen locks. The
+  keys never worked there, but an `omarchy-shell tabanarchy` call from a program did.
+
 ## 0.4.0 (2026-12-21)
 
 - `tools/setup` loads the key bindings, so installing no longer means editing `bindings.lua` by

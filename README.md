@@ -181,6 +181,10 @@ Changes apply the next time the strip opens.
   is in progress, a Hyprland timer watches the modifier with `hl.is_key_down`, switches the
   moment it is let go, however short the tap, and leaves the submap. Hyprland's release binds
   and the strip's own key handler are fallbacks.
+- **The lock screen:** the strip opens, shows previews and switches only once Omarchy's lock service
+  says the session is unlocked. It is asked (`omarchy-shell lock isLocked`, a few milliseconds) when
+  the strip opens, four times a second while it is open, and before switching. If the screen locks,
+  or no answer comes, the strip closes.
 - It declares the `menu` kind to get the shell's icon library; `Summon.qml` is that kind's
   entry point (`omarchy-shell shell summon tabanarchy` opens the strip).
 - Scripts and testing: `omarchy-shell tabanarchy next all|workspace`, `prev …`, `commit`,
