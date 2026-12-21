@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 (2026-12-21)
+
+- `tools/install-local.sh` keeps the installed copy out of reach of its own cleanup until the new one
+  is in place, so a failed or interrupted install can't lose it.
+
 ## 0.4.2 (2026-12-21)
 
 From the plugin marketplace's review:

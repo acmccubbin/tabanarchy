@@ -12,4 +12,4 @@ const STRINGS = {
   "help.versionPending": "Tabanarchy %1  ·  %2 is installed and runs from your next login"
 }
 // From manifest.json.
-const VERSION = "0.4.2"
+const VERSION = "0.4.3"

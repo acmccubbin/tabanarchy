@@ -32,7 +32,7 @@ Item {
   // from manifest.json because an update replaces the files while the shell goes
   // on running the old code until it restarts. tests/model.test.js checks that
   // the two agree.
-  readonly property string version: "0.4.2"
+  readonly property string version: "0.4.3"
 
   // The version of the files on disk: a different one runs from the next login.
   property string installedVersion: ""

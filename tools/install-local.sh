@@ -56,14 +56,20 @@ touch "$new/.local-copy"   # made here, so the next install may delete it
 omarchy plugin validate "$new"
 
 if [[ -e $dest ]]; then
-  old="$stage/old"
+  # The old copy waits beside the plugin, named as omarchy plugin remove does and
+  # out of the cleanup's reach, until the new one is in place.
+  old="$plugins/.tabanarchy.bak.$(date -u +%Y%m%d%H%M%S)"
+  while [[ -e $old || -L $old ]]; do old+=".1"; done
   mv -T -- "$dest" "$old"
-  mv -T -- "$new" "$dest" || { mv -T -- "$old" "$dest"; fail "couldn't put the new copy in place; the old one is back"; }
-  if [[ ! -e $old/.local-copy ]]; then
-    # From GitHub, or changed by hand: keep it, named as omarchy plugin remove does.
-    backup="$plugins/.tabanarchy.bak.$(date -u +%Y%m%d%H%M%S)"
-    mv -T -- "$old" "$backup"
-    echo "The copy that was installed is now $backup"
+  if ! mv -T -- "$new" "$dest"; then
+    mv -T -- "$old" "$dest" || fail "couldn't put the new copy in place, nor the old one back; the old one is $old"
+    fail "couldn't put the new copy in place; the old one is back"
+  fi
+  if [[ -e $old/.local-copy ]]; then
+    rm -rf -- "$old"
+  else
+    # From GitHub, or changed by hand.
+    echo "The copy that was installed is now $old"
   fi
 else
   mv -T -- "$new" "$dest"

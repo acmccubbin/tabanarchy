@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "tabanarchy",
   "name": "Tabanarchy",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "author": "Tabanarchy contributors",
   "license": "MIT",
   "description": "A macOS-style app switcher in your own theme and icons: hold Super, tap Tab",

@@ -26,6 +26,20 @@ esac
 FAKE
 printf '#!/bin/bash\nexit 0\n' >"$work/bin/omarchy-shell"
 cp "$work/bin/omarchy-shell" "$work/bin/hyprctl"
+# NO_PUBLISH: the new copy can't be moved into place; NO_RESTORE: nor the old one
+# back; KILLED: the installer is killed between the two moves.
+real_mv=$(command -v mv)
+cat >"$work/bin/mv" <<FAKE
+#!/bin/bash
+if [[ \${*: -1} == "\$HOME/.config/omarchy/plugins/tabanarchy" ]]; then
+  [[ -z \${KILLED:-} ]] || { kill -"\$KILLED" "\$PPID"; exit 1; }
+  case \${*: -2:1} in
+    */.tabanarchy-install.*) [[ -z \${NO_PUBLISH:-} ]] || exit 1 ;;
+    *) [[ -z \${NO_RESTORE:-} ]] || exit 1 ;;
+  esac
+fi
+exec "$real_mv" "\$@"
+FAKE
 chmod +x "$work"/bin/*
 export PATH="$work/bin:$PATH"
 
@@ -51,6 +65,7 @@ current() { cmp -s "$dest/manifest.json" "$root/manifest.json" && cmp -s "$dest/
 untouched() { [[ $(cat "$dest/mine") == mine && -d $dest/.git ]]; }
 kept() { [[ $(find "$plugins" -maxdepth 1 -name '.tabanarchy.bak.*' | wc -l) == "$1" ]]; }
 tidy() { [[ -z $(find "$HOME/.config/omarchy" -maxdepth 1 -name '.tabanarchy-install.*') ]]; }
+safe() { [[ $(cat "$plugins"/.tabanarchy.bak.*/mine) == mine ]]; }
 our_hook() { cmp -s "$hook" "$root/tools/tabanarchy-update-check"; }
 other_hook() { mkdir -p "$(dirname "$hook")" && printf '#!/bin/bash\necho other\n' >"$hook"; }
 hook_is_other() { grep -qx 'echo other' "$hook"; }
@@ -76,6 +91,25 @@ check "and nothing is left behind" tidy
 check "a copy from GitHub is replaced" run
 check "by the new one" current
 check "and kept" kept 1
+
+fresh
+installed tabanarchy
+NO_PUBLISH=1 check "a new copy that can't be put in place stops it" fails run
+check "and the old one is back" untouched
+check "with no second copy" kept 0
+NO_PUBLISH=1 NO_RESTORE=1 check "nor can the old one be put back" fails run
+check "but it is safe" safe
+for signal in TERM KILL; do
+  fresh
+  installed tabanarchy
+  KILLED=$signal check "stopped by SIG$signal between the moves" fails run
+  check "the old copy is safe" safe
+done
+fresh
+check "installs its own copy" run
+touch "$dest/mine-too"
+NO_PUBLISH=1 NO_RESTORE=1 check "its own old copy, neither move working" fails run
+check "is safe as well" test -e "$(echo "$plugins"/.tabanarchy.bak.*/mine-too)"
 
 fresh
 installed someone.else
