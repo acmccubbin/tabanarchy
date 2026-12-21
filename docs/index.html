@@ -120,14 +120,21 @@
       </li>
       <li>
         <h3>Load its keys</h3>
-        <p>Add these lines at the end of <code>~/.config/hypr/bindings.lua</code>. The check keeps your Hyprland config loading even if the plugin is removed later.</p>
-        <div class="code-head"><span>bindings.lua</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
+        <p>A plugin can't add keys to Hyprland itself, so this command adds three lines to the end of <code>~/.config/hypr/bindings.lua</code>. It keeps a copy of the file first, and puts it back if Hyprland reports a new error.</p>
+        <div class="code-head"><span>terminal</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
         <!-- sync:install-2 -->
+<pre class="code"><code>~/.config/omarchy/plugins/tabanarchy/tools/setup</code></pre>
+        <!-- /sync:install-2 -->
+        <p class="muted">Super+Tab now switches apps. You only do this once: updates don't need it again.</p>
+        <details class="by-hand"><summary>Rather edit the file yourself?</summary>
+        <p>Add these lines at its end instead. The check keeps your Hyprland config loading even if the plugin is removed later. Hyprland reloads on save; <code>hyprctl configerrors</code> should print nothing.</p>
+        <div class="code-head"><span>bindings.lua</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
+        <!-- sync:install-4 -->
 <pre class="code"><code>local tabanarchy = os.getenv("HOME") .. "/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
 local present = io.open(tabanarchy)
 if present then present:close() dofile(tabanarchy) end</code></pre>
-        <!-- /sync:install-2 -->
-        <p class="muted">Hyprland reloads on save; <code>hyprctl configerrors</code> should print nothing. Super+Tab now switches apps.</p>
+        <!-- /sync:install-4 -->
+        </details>
       </li>
       <li>
         <h3>Check it after updates <span class="opt">optional</span></h3>
@@ -140,8 +147,8 @@ if present then present:close() dofile(tabanarchy) end</code></pre>
     </ol>
     <p><b>Updating:</b> <code>omarchy plugin update tabanarchy</code>. The new version starts running the next time you log in. Until then, <kbd>?</kbd> in the strip shows the version you're running and the one that's waiting.</p>
     <div class="callout">
-      <b>Changed your mind?</b> Delete the loader lines from <code>bindings.lua</code> and Omarchy's
-      own keys are back at once. Then <code>omarchy plugin remove tabanarchy</code>, and
+      <b>Changed your mind?</b> <code>~/.config/omarchy/plugins/tabanarchy/tools/setup --remove</code>
+      takes the lines out of <code>bindings.lua</code> and Omarchy's own keys are back at once. Then <code>omarchy plugin remove tabanarchy</code>, and
       <code>rm ~/.config/omarchy/hooks/post-update.d/tabanarchy-update-check</code> if you added the hook.
     </div>
   </section>

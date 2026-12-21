@@ -11,6 +11,7 @@ The README is the single source for what the page documents. Between
     changes   the README's "What it changes in Omarchy" table
     alt-tab   the Lua line from that section that keeps Alt+Tab
     install-1 .. install-3   the commands in the README's "Install" steps
+    install-4   the lines for bindings.lua, for doing step 2 by hand
     settings  the README's "Settings" table
     settings-json  the example entry above it
 
@@ -123,7 +124,7 @@ else:
     problems.append("README: no Lua line in 'What it changes in Omarchy'")
 
 install = section(readme, "Install")
-for n, block in enumerate(fences(install)[:3], 1):
+for n, block in enumerate(fences(install)[:4], 1):
     generated[f"install-{n}"] = code(block)
 
 settings = section(readme, "Settings")

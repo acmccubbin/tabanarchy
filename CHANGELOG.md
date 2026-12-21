@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-21)
+
+- `tools/setup` loads the key bindings, so installing no longer means editing `bindings.lua` by
+  hand. It keeps a copy of the file, puts it back if Hyprland reports a new error, and does nothing
+  if the lines are already there. `tools/setup --remove` takes them out again.
+  Already installed? There is nothing to do.
+
 ## 0.3.0 (2026-12-21)
 
 - `?` (or `/`) while the strip is open shows the main keys and the running version above it. If an

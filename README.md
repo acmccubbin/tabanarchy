@@ -85,22 +85,31 @@ TABANARCHY = { alt_tab = false }
    omarchy plugin add https://github.com/acmccubbin/tabanarchy --enable
    ```
 
-2. Load its key bindings: add these lines at the end of `~/.config/hypr/bindings.lua`. The check
-   keeps your Hyprland config loading even if the plugin is removed later.
+2. Load its key bindings. A plugin can't add keys to Hyprland itself, so this command adds three
+   lines to the end of `~/.config/hypr/bindings.lua`. It keeps a copy of the file first, and puts
+   it back if Hyprland reports a new error.
 
-   ```lua
-   local tabanarchy = os.getenv("HOME") .. "/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
-   local present = io.open(tabanarchy)
-   if present then present:close() dofile(tabanarchy) end
+   ```bash
+   ~/.config/omarchy/plugins/tabanarchy/tools/setup
    ```
-
-   Hyprland reloads on save. `hyprctl configerrors` should print nothing.
 
 3. Optional: have Omarchy check Tabanarchy after each update (see Good to know).
 
    ```bash
    omarchy hook install post-update ~/.config/omarchy/plugins/tabanarchy/tools/tabanarchy-update-check
    ```
+
+You only do this once: updates need none of it again.
+
+Rather edit `bindings.lua` yourself? Instead of step 2, add these lines at its end. The check
+keeps your Hyprland config loading even if the plugin is removed later. Hyprland reloads on save;
+`hyprctl configerrors` should print nothing.
+
+```lua
+local tabanarchy = os.getenv("HOME") .. "/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
+local present = io.open(tabanarchy)
+if present then present:close() dofile(tabanarchy) end
+```
 
 Update with `omarchy plugin update tabanarchy`. The new version starts running the next time you
 log in; until then the shell keeps the old one. `omarchy restart shell` starts it sooner, but see
@@ -109,7 +118,7 @@ strip.
 
 From a clone instead: `tools/install-local.sh` copies the plugin into
 `~/.config/omarchy/plugins/tabanarchy`, enables it, restarts the shell and installs the update
-check. You still add the loader lines yourself.
+check. Then run `tools/setup` for the keys.
 
 ## Settings
 
@@ -154,7 +163,8 @@ Changes apply the next time the strip opens.
 
 ## Uninstall
 
-1. Delete the loader lines (and any `TABANARCHY = …` line) from `~/.config/hypr/bindings.lua`.
+1. `~/.config/omarchy/plugins/tabanarchy/tools/setup --remove` takes the loader lines out of
+   `~/.config/hypr/bindings.lua` (or delete them yourself, and any `TABANARCHY = …` line).
    Omarchy's own bindings are back at once.
 2. `omarchy plugin remove tabanarchy`
 3. If you installed the update check:
@@ -177,7 +187,8 @@ Changes apply the next time the strip opens.
   `cancel`, `toggleGrouping`, `expand` / `collapse` (into and out of the window row),
   `left` / `right`, `toggleHelp`, `status` (includes the running and the installed version).
 
-Tests for the switching logic: `node tests/model.test.js`.
+Tests: `node tests/model.test.js` (the switching logic) and `bash tests/setup.test.sh`
+(`tools/setup`).
 
 ## How it was made
 

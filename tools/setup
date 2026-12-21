@@ -1,0 +1,89 @@
+#!/bin/bash
+# Load Tabanarchy's key bindings from your Hyprland config, or stop loading them.
+#   tools/setup            add the loader lines to ~/.config/hypr/bindings.lua
+#   tools/setup --remove   take them out again
+# It keeps a copy of bindings.lua first, touches nothing else in it, and puts the
+# copy back if Hyprland reports an error it didn't report before.
+set -euo pipefail
+
+bindings="$HOME/.config/hypr/bindings.lua"
+plugin="$HOME/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
+begin="-- >>> tabanarchy (added by tools/setup; tools/setup --remove takes it out)"
+end="-- <<< tabanarchy"
+# The same three lines as in the README.
+# shellcheck disable=SC2016
+loader='local tabanarchy = os.getenv("HOME") .. "/.config/omarchy/plugins/tabanarchy/hypr/tabanarchy.lua"
+local present = io.open(tabanarchy)
+if present then present:close() dofile(tabanarchy) end'
+
+fail() { echo "tabanarchy setup: $*" >&2; exit 1; }
+
+action=add
+case ${1:-} in
+  "") ;;
+  --remove) action=remove ;;
+  -h | --help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) fail "unknown option: $1 (see --help)" ;;
+esac
+
+[[ -f $bindings ]] || fail "$bindings not found; this needs Omarchy's Lua Hyprland config"
+
+# Over SSH there is no Hyprland session in the environment: use the newest.
+if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} && -d ${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr ]]; then
+  HYPRLAND_INSTANCE_SIGNATURE=$(find "${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr" -mindepth 1 -maxdepth 1 \
+    -type d -printf '%T@ %f\n' | sort -n | tail -n 1 | cut -d' ' -f2-)
+  export HYPRLAND_INSTANCE_SIGNATURE
+fi
+running() { hyprctl version >/dev/null 2>&1; }
+errors() { hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d'; }
+
+loaded() { grep -vE '^[[:space:]]*--' "$bindings" | grep -qF 'tabanarchy/hypr/tabanarchy.lua'; }
+
+text=$(cat "$bindings"; printf x)   # the x keeps the newlines at the end
+text=${text%x}
+if [[ $action == add ]]; then
+  loaded && { echo "Already set up: $bindings loads Tabanarchy's keys."; exit 0; }
+  [[ -f $plugin ]] || fail "Tabanarchy isn't installed in ~/.config/omarchy/plugins/tabanarchy; add the plugin first"
+  [[ -z $text || $text == *$'\n' ]] || text+=$'\n'
+  new="$text"$'\n'"$begin"$'\n'"$loader"$'\n'"$end"$'\n'
+else
+  loaded || { echo "Nothing to remove: $bindings doesn't load Tabanarchy."; exit 0; }
+  if [[ $text == *"$begin"$'\n'"$loader"$'\n'"$end"$'\n'* ]]; then
+    block="$begin"$'\n'"$loader"$'\n'"$end"$'\n'
+    [[ $text == *$'\n\n'"$block"* ]] && block=$'\n'"$block"
+  elif [[ $text == *"$loader"* ]]; then
+    block=$loader   # pasted by hand from the README
+    [[ $text == *"$loader"$'\n'* ]] && block+=$'\n'
+  else
+    fail "the lines that load Tabanarchy in $bindings have been changed; take them out by hand"
+  fi
+  new=${text/"$block"/}
+fi
+
+before=""
+running && before=$(errors)
+backup="$bindings.bak.$(date +%s)"
+while [[ -e $backup ]]; do backup+=".1"; done
+cp -p -- "$bindings" "$backup"
+printf '%s' "$new" >"$bindings"   # written in place: bindings.lua may be a link into dotfiles
+
+if running; then
+  hyprctl reload >/dev/null
+  sleep "${TABANARCHY_SETTLE:-1}"
+  after=$(errors)
+  if [[ -n $after && $after != "$before" ]]; then
+    cat -- "$backup" >"$bindings"
+    hyprctl reload >/dev/null
+    echo "$after" >&2
+    fail "Hyprland reported the error above, so $bindings is back as it was"
+  fi
+else
+  echo "Hyprland isn't running here; this takes effect when it next starts."
+fi
+
+if [[ $action == add ]]; then
+  echo "Done: hold Super and tap Tab."
+else
+  echo "Done: Omarchy's own keys are back."
+fi
+echo "The previous bindings.lua is $backup"
