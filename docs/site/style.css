@@ -9,6 +9,8 @@
   font-weight: 400 800;
   font-display: swap;
   src: url("fonts/inter-latin.woff2") format("woff2");
+  /* All but the arrows: it has only two of the four, and they should match. */
+  unicode-range: U+0-218F, U+2194-10FFFF;
 }
 @font-face {
   font-family: "JetBrains Mono";

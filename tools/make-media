@@ -2,7 +2,9 @@
 // Films the switcher for the project page, the README and the plugin marketplace:
 //
 //   docs/media/demo.mp4   the project page's video (1920 x 1080, 30 frames a second)
-//   preview.gif           repository root: the README and the marketplace listing
+//   preview.gif           repository root: the README and the marketplace listing. Starts with the
+//                         strip on screen (a listing shows the first frame until it's pointed at)
+//   preview.png           the listing's screenshot: the strip in four themes
 //   docs/media/og.png     the page's link preview and the video's poster: the strip held open
 //
 // It opens the recording stage (tools/stage/stage.html: a pretend desktop with made-up apps,
@@ -12,7 +14,7 @@
 // drawn on the stage, so the film shows them.
 //
 //   tools/make-media            everything
-//   tools/make-media --still    only og.png
+//   tools/make-media --still    only og.png and preview.png
 //
 // Needs Node 22 or newer (WebSocket), Chromium or Google Chrome, and ffmpeg.
 'use strict';
@@ -38,6 +40,8 @@ function which(...names) {
   }
   return '';
 }
+
+const ffmpeg = (...args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
 
 // ---- A browser to drive ----------------------------------------------------------------------
 async function launch() {
@@ -111,16 +115,35 @@ async function open(cdp, url, width, height, scale) {
 }
 
 // ---- The still: the strip held open ------------------------------------------------------------
+const THEMES = ['', 'catppuccin-latte', 'gruvbox', 'tokyo-night'];
+
 async function still() {
   const cdp = await launch();
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tabanarchy-still-'));
   try {
     await open(cdp, STAGE + '?still', 1200, 630, 1);
     await new Promise((resolve) => setTimeout(resolve, 300));
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(path.join(ROOT, 'docs', 'media', 'og.png'), Buffer.from(data, 'base64'));
     console.log('make-media: docs/media/og.png');
+
+    const tiles = [];
+    for (const theme of THEMES) {
+      await open(cdp, `${STAGE}?still&theme=${theme}`, WIDTH, HEIGHT, 1);
+      await sleep(300);
+      const tile = await cdp.send('Page.captureScreenshot', {
+        format: 'png', clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT, scale: SCALE / 2 },
+      });
+      const file = path.join(work, `${tiles.length}.png`);
+      fs.writeFileSync(file, Buffer.from(tile.data, 'base64'));
+      tiles.push('-i', file);
+    }
+    ffmpeg(...tiles, '-filter_complex', 'xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0',
+      '-frames:v', '1', path.join(ROOT, 'preview.png'));
+    console.log('make-media: preview.png');
   } finally {
     cdp.close();
+    fs.rmSync(work, { recursive: true, force: true });
   }
 }
 
@@ -172,6 +195,7 @@ async function camera(cdp) {
   })();
   return {
     wait: (ms) => sleep(ms * SLOW),
+    now: () => (Date.now() - start) / 1000 / SLOW,
     async stop() {
       const end = (Date.now() - start) / 1000 / SLOW;
       rolling = false;
@@ -201,6 +225,8 @@ function director(cdp, cam) {
 
   return {
     wait: cam.wait,
+    now: cam.now,
+    theme: (name) => evaluate(cdp, `stage.theme(${JSON.stringify(name)})`),
     caption: (text) => evaluate(cdp, `stage.caption(${JSON.stringify(text)})`),
     low: (on) => evaluate(cdp, `stage.low(${on})`),
     async holdSuper() { superHeld = true; await key('keyDown', KEYS.super); await showKeys(); },
@@ -252,6 +278,8 @@ function director(cdp, cam) {
 }
 
 // What the film shows. Each part starts on a caption that says what's coming.
+// Returns the parts preview.gif keeps, in seconds: all but the wait before the first strip and
+// the quick tap (the marketplace limits an animation's frames).
 async function film(d) {
   // Hold Super, tap Tab: the strip, most recent first. ` goes back. Let go to switch.
   await d.caption('Hold Super, tap Tab');
@@ -259,7 +287,9 @@ async function film(d) {
   await d.holdSuper();
   await d.wait(350);
   await d.tap('tab');
-  await d.wait(1000);
+  await d.wait(350);
+  const stripShown = d.now();
+  await d.wait(650);
   await d.tap('tab');
   await d.wait(750);
   await d.tap('tab');
@@ -315,7 +345,7 @@ async function film(d) {
   await d.tap('grave', 90);
   await d.wait(700);
   await d.tap('help');
-  await d.wait(2800);
+  await d.wait(2300);
   await d.tap('escape');
   await d.wait(350);
   await d.releaseSuper();
@@ -325,6 +355,7 @@ async function film(d) {
   await d.expect('Music');
 
   // A quick tap flips straight back, without the strip.
+  const quickTap = d.now();
   await d.caption('A quick tap flips back');
   await d.wait(800);
   await d.holdSuper();
@@ -332,8 +363,28 @@ async function film(d) {
   await d.tap('tab', 100);
   await d.wait(70);
   await d.releaseSuper();
-  await d.wait(1900);
+  await d.wait(1700);
   await d.expect('Terminal: htop');
+
+  // The strip follows the theme and the icon set.
+  const themes = d.now();
+  await d.caption('Your theme, your icons');
+  await d.wait(500);
+  await d.holdSuper();
+  await d.wait(300);
+  await d.tap('tab', 120);
+  await d.wait(150);
+  await d.tap('tab', 120);
+  await d.wait(700);
+  await d.clearTap();
+  for (const theme of [...THEMES.slice(1), '']) {
+    await d.theme(theme);
+    await d.wait(1150);
+  }
+  await d.releaseSuper();
+  await d.wait(700);
+  await d.expect('Notes: Groceries');
+  return [[stripShown, quickTap], [themes, d.now()]];
 }
 
 async function record() {
@@ -341,13 +392,14 @@ async function record() {
   try {
     const cdp = await launch();
     let shot;
+    let kept;
     try {
       // Drawn at 1x and photographed at SCALE: an emulated device scale would make Chromium
       // place clicks (but not moves) at the wrong spot.
       await open(cdp, STAGE, WIDTH, HEIGHT, 1);
       await evaluate(cdp, "document.querySelector('#desk').focus()");
       const cam = await camera(cdp);
-      await film(director(cdp, cam));
+      kept = await film(director(cdp, cam));
       shot = await cam.stop();
     } finally {
       cdp.close();
@@ -356,33 +408,44 @@ async function record() {
     // Each screenshot lasts until the next one; ffmpeg makes that a steady FPS.
     const { frames, end } = shot;
     const name = (i) => path.join(work, `${String(i).padStart(5, '0')}.jpg`);
-    const list = [];
-    frames.forEach((frame, i) => {
-      fs.writeFileSync(name(i), Buffer.from(frame.data, 'base64'));
-      const until = i + 1 < frames.length ? frames[i + 1].time : end;
-      list.push(`file '${name(i)}'`, `duration ${Math.max(0.001, until - frame.time).toFixed(4)}`);
-    });
-    list.push(`file '${name(frames.length - 1)}'`);
-    const concat = path.join(work, 'frames.txt');
-    fs.writeFileSync(concat, list.join('\n') + '\n');
+    frames.forEach((frame, i) => fs.writeFileSync(name(i), Buffer.from(frame.data, 'base64')));
+    const cut = (label, parts) => {
+      const list = [];
+      let last = 0;
+      for (const [from, to] of parts) {
+        frames.forEach((frame, i) => {
+          const starts = Math.max(from, frame.time);
+          const until = Math.min(to, i + 1 < frames.length ? frames[i + 1].time : end);
+          if (until <= starts) return;
+          list.push(`file '${name(i)}'`, `duration ${Math.max(0.001, until - starts).toFixed(4)}`);
+          last = i;
+        });
+      }
+      list.push(`file '${name(last)}'`);
+      const file = path.join(work, label);
+      fs.writeFileSync(file, list.join('\n') + '\n');
+      return ['-f', 'concat', '-safe', '0', '-i', file];
+    };
     const rate = frames.length / end;
     // A screenshot that came late would show a later moment than it is filed under.
     const gap = Math.max(...frames.map((frame, i) => (i + 1 < frames.length ? frames[i + 1].time : end) - frame.time));
     if (gap > 0.3) throw new Error(`a screenshot took ${gap.toFixed(1)} s of film; try again`);
     if (rate < FPS * 0.8) console.warn(`make-media: only ${rate.toFixed(0)} screenshots a second of film; raise SLOW for a smoother one`);
 
-    const ffmpeg = (...args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
-    const input = ['-f', 'concat', '-safe', '0', '-i', concat];
     const mp4 = path.join(ROOT, 'docs', 'media', 'demo.mp4');
-    ffmpeg(...input, '-vf', `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p`,
+    ffmpeg(...cut('film.txt', [[0, end]]), '-vf', `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p`,
       '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-movflags', '+faststart', '-an', mp4);
     console.log(`make-media: docs/media/demo.mp4 (${end.toFixed(1)} s, ${rate.toFixed(0)} screenshots a second, longest gap ${gap.toFixed(2)} s)`);
 
     const gif = path.join(ROOT, 'preview.gif');
-    ffmpeg(...input, '-vf',
-      'fps=15,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
+    // The marketplace takes at most 300 frames and 120 million pixels over all of them.
+    ffmpeg(...cut('preview.txt', kept), '-vf',
+      'fps=9,scale=864:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
       '-loop', '0', gif);
-    console.log('make-media: preview.gif');
+    const [w, h, count] = execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v',
+      '-show_entries', 'stream=width,height,nb_read_frames', '-of', 'csv=p=0', gif]).toString().split(',').map(Number);
+    if (count > 300 || w * h * count > 120e6) throw new Error(`preview.gif is over the marketplace's limits: ${count} frames of ${w} x ${h}`);
+    console.log(`make-media: preview.gif (${count} frames of ${w} x ${h})`);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }

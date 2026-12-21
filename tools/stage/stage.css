@@ -5,7 +5,33 @@
    style.css, for its colours and fonts. */
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
-.screen { --u: 1; --accent: var(--cyan); position: fixed; inset: 0; padding: 0; border-radius: 0; box-shadow: none; }
+/* The desktop's theme. The strip takes its colours from it, as the plugin's does (popup
+   background, border and text, and the accent). The three others are Omarchy's own themes. */
+.screen {
+  --accent: #00c7ff; --pop: #0e0e12; --desk: #0b0b10; --bar: #08080b;
+  --head: #1d1d24; --term: #0d0d11; --term-text: #b9b9c4;
+  --one: rgba(0, 199, 255, 0.16); --two: rgba(255, 61, 199, 0.16); --three: rgba(155, 123, 255, 0.12);
+  --t-green: #3ccf78; --t-blue: #7fd8f5; --t-dim: #6f6f7c;
+}
+.screen[data-theme="catppuccin-latte"] {
+  --accent: #1e66f5; --pop: #eff1f5; --desk: #dce0e8; --bar: #e3e4e8; --text: #4c4f69; --muted: #7c7f93;
+  --head: #d7d8dc; --term: #eff1f5; --term-text: #4c4f69;
+  --one: rgba(30, 102, 245, 0.2); --two: rgba(234, 118, 203, 0.3); --three: rgba(23, 146, 153, 0.2);
+  --t-green: #40a02b; --t-blue: #1e66f5; --t-dim: #9ca0b0; --t-red: #d20f39; --t-yellow: #df8e1d; --t-orange: #d84e2b; --t-magenta: #ea76cb;
+}
+.screen[data-theme="gruvbox"] {
+  --accent: #7daea3; --pop: #282828; --desk: #1e1e1e; --bar: #161616; --text: #d4be98; --muted: #a08d74;
+  --head: #3c3836; --term: #282828; --term-text: #d4be98;
+  --one: rgba(216, 166, 87, 0.22); --two: rgba(234, 105, 98, 0.18); --three: rgba(169, 182, 101, 0.16);
+  --t-green: #a9b665; --t-blue: #7daea3; --t-dim: #7c6f64; --t-red: #ea6962; --t-yellow: #d8a657; --t-orange: #e1875c; --t-magenta: #d3869b;
+}
+.screen[data-theme="tokyo-night"] {
+  --accent: #7aa2f7; --pop: #1a1b26; --desk: #13141c; --bar: #0e0e14; --text: #a9b1d6; --muted: #717aa3;
+  --head: #24283b; --term: #1a1b26; --term-text: #a9b1d6;
+  --one: rgba(122, 162, 247, 0.22); --two: rgba(173, 142, 230, 0.22); --three: rgba(68, 157, 171, 0.18);
+  --t-green: #9ece6a; --t-blue: #7aa2f7; --t-dim: #565f89; --t-red: #f7768e; --t-yellow: #e0af68; --t-orange: #eb927b; --t-magenta: #ad8ee6;
+}
+.screen { --u: 1; position: fixed; inset: 0; padding: 0; border-radius: 0; box-shadow: none; }
 /* Edge to edge: the page puts its own bezel round the video. */
 .desk {
   position: relative;
@@ -13,10 +39,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
   height: 100%;
   overflow: hidden;
   background:
-    radial-gradient(60% 70% at 18% 20%, rgba(0, 199, 255, 0.16), transparent 70%),
-    radial-gradient(55% 60% at 85% 85%, rgba(255, 61, 199, 0.16), transparent 70%),
-    radial-gradient(40% 40% at 70% 15%, rgba(155, 123, 255, 0.12), transparent 70%),
-    #0b0b10;
+    radial-gradient(60% 70% at 18% 20%, var(--one), transparent 70%),
+    radial-gradient(55% 60% at 85% 85%, var(--two), transparent 70%),
+    radial-gradient(40% 40% at 70% 15%, var(--three), transparent 70%),
+    var(--desk);
   outline: none;
   user-select: none;
   -webkit-user-select: none;
@@ -30,7 +56,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
   align-items: center;
   gap: 14px;
   padding: 0 12px;
-  background: rgba(8, 8, 11, 0.82);
+  background: color-mix(in srgb, var(--bar) 82%, transparent);
   font: 12px/1 "JetBrains Mono", ui-monospace, monospace;
   color: var(--muted);
 }
@@ -38,11 +64,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 .desk-workspaces span { opacity: 0.45; }
 .desk-workspaces span.used { opacity: 0.8; }
 .desk-workspaces span.here { opacity: 1; color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
-.desk-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; color: #c9c9d2; }
+.desk-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; color: var(--text); }
 .desk-area { position: absolute; inset: 28px 0 0; padding: 14px; }
-.desk-area .win { width: 100%; height: 100%; box-shadow: 0 0 0 2px rgba(0, 199, 255, 0.55); }
+.desk-area .win { width: 100%; height: 100%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 .desk-empty { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 14px; }
-.desk.started 
+
 /* A pretend window: one look per kind of app, drawn at 640 x 400 and scaled to fit. */
 .win {
   display: flex;
@@ -50,6 +76,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
   overflow: hidden;
   border-radius: 9px;
   background: #15151b;
+  text-align: left;
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 .win-head {
@@ -59,18 +86,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
   gap: 10px;
   height: 30px;
   padding: 0 12px;
-  background: #1d1d24;
-  color: #c9c9d2;
+  background: var(--head);
+  color: var(--text);
   font-size: 12.5px;
   white-space: nowrap;
   overflow: hidden;
 }
-.win-head i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3a3a44; }
+.win-head i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--text) 25%, transparent); }
 .win-body { flex: 1; position: relative; padding: 14px 16px; overflow: hidden; font-size: 13px; line-height: 1.7; }
-.win.terminal .win-body { background: #0d0d11; color: #b9b9c4; }
-.win.terminal .p { color: #3ccf78; }
-.win.terminal .d { color: #7fd8f5; }
-.win.terminal .m { color: #6f6f7c; }
+.win.terminal .win-body { background: var(--term); color: var(--term-text); }
+.win.terminal .p { color: var(--t-green); }
+.win.terminal .d { color: var(--t-blue); }
+.win.terminal .m { color: var(--t-dim); }
 .win.browser .win-body { background: #f2f2f5; padding: 0; }
 .win.browser .addr { margin: 10px 14px; height: 24px; border-radius: 12px; background: #dcdce3; color: #555; font-size: 11.5px; line-height: 24px; padding: 0 12px; }
 .win.browser .hero-block { margin: 6px 14px 14px; height: 38%; border-radius: 8px; }
@@ -98,8 +125,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 .switcher[hidden] { display: none; }
 .sw-card, .sw-row, .sw-help {
   position: absolute;
-  background: rgba(14, 14, 18, 0.94);
-  border: 1px solid #3a3a44;
+  background: color-mix(in srgb, var(--pop) 94%, transparent);
+  border: 1px solid var(--accent);
   border-radius: calc(22px * var(--u));
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
 }
@@ -131,7 +158,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
   padding: 0 calc(5px * var(--u));
   border-radius: 999px;
   background: var(--accent);
-  color: #0a0a0c;
+  color: var(--pop);
   font: 800 calc(11px * var(--u)) / calc(20px * var(--u)) Inter, sans-serif;
   text-align: center;
 }
@@ -164,9 +191,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
   width: calc(14px * var(--u));
   height: calc(14px * var(--u));
   margin-left: calc(-7px * var(--u));
-  background: rgba(14, 14, 18, 0.94);
-  border-left: 1px solid #3a3a44;
-  border-top: 1px solid #3a3a44;
+  background: var(--pop);
+  border-left: 1px solid var(--accent);
+  border-top: 1px solid var(--accent);
   transform: rotate(45deg);
 }
 .sw-cells { display: flex; gap: calc(12px * var(--u)); }
@@ -183,7 +210,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 }
 .sw-preview { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: calc(6px * var(--u)); }
 .sw-preview .win { position: absolute; left: 0; top: 0; width: 640px; height: 400px; transform-origin: 0 0; }
-.sw-preview .sw-icon { display: grid; place-items: center; height: 100%; background: #101014; }
+.sw-preview .sw-icon { display: grid; place-items: center; height: 100%; background: color-mix(in srgb, var(--text) 5%, var(--pop)); }
 .sw-preview .sw-icon svg { width: calc(56px * var(--u)); height: calc(56px * var(--u)); }
 .sw-title { margin-top: calc(6px * var(--u)); color: var(--text); font-size: calc(13px * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sw-cell.sel .sw-title { font-weight: 700; }
@@ -199,16 +226,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18181c; }
 .hud { display: flex; align-items: center; gap: calc(8px * var(--u)); }
 .cap { min-width: calc(48px * var(--u)); padding: calc(9px * var(--u)) calc(14px * var(--u));
   border: 1px solid #3a3a44; border-bottom-width: calc(4px * var(--u)); border-radius: calc(10px * var(--u));
-  background: rgba(26, 26, 32, 0.94); color: var(--text); text-align: center;
+  background: color-mix(in srgb, var(--pop) 94%, transparent); color: var(--text); text-align: center;
   font: 600 calc(22px * var(--u))/1 Inter, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
-.cap.down { border-color: var(--cyan); color: var(--cyan); border-bottom-width: 1px;
+.cap.down { border-color: var(--accent); color: var(--accent); border-bottom-width: 1px;
   transform: translateY(calc(3px * var(--u))); }
 .cap.glyph { font-size: calc(34px * var(--u)); line-height: calc(22px * var(--u)); }
 .cap.mouse { border-color: #ff3dc7; color: #ff8be0; }
 .plus { color: var(--muted); font: 600 calc(20px * var(--u)) Inter, sans-serif; }
 .caption { margin: 0; padding: calc(9px * var(--u)) calc(20px * var(--u)); border-radius: 999px;
-  background: rgba(10, 10, 14, 0.9); border: 1px solid #34343c; color: var(--text);
+  background: color-mix(in srgb, var(--pop) 92%, transparent); border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); color: var(--text);
   font: 600 calc(24px * var(--u))/1.2 Inter, sans-serif; white-space: nowrap; }
+/* The fonts here have only some of the arrows; drawn, all four match. */
+.arrow { width: 0.86em; height: 0.86em; vertical-align: -0.09em; fill: none; stroke: currentColor;
+  stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
 .caption:empty { display: none; }
 .pointer { position: absolute; width: calc(26px * var(--u)); height: auto; z-index: 30;
   pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }

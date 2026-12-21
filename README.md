@@ -4,7 +4,7 @@
 Tab, let go. And since Omarchy is pronounced *"Omachee"*, this is, of course, *"Tabanachee"*.
 We don't make the rules.
 
-![Tabanarchy in use: hold Super and tap Tab for a strip of apps, the key above Tab goes back, Down and Right pick one of an app's windows, a click picks an app, ? shows the keys and the version, and a quick tap flips straight back](preview.gif)
+![Tabanarchy in use: hold Super and tap Tab for a strip of apps, the key above Tab goes back, Down and Right pick one of an app's windows, a click picks an app, ? shows the keys and the version, and the strip changes with the theme](preview.gif)
 
 Not affiliated with or endorsed by Omarchy or Apple.
 
@@ -26,8 +26,9 @@ running Omarchy 4.6 with Hyprland 0.57.2. Reports from other setups are welcome 
 - **Forgot a key?** Press `?` while the strip is open: the main keys and the version you're
   running appear above it, along with a note if an update is waiting for your next login.
 - **Alt+Tab** is the same strip for the windows on the current workspace.
-- Icons come from the same place the Omarchy dock gets them, so an app looks the same in both.
-  The selection follows your theme's accent colour.
+- **It wears your theme.** The strip has no colours or icons of its own: background, border, text,
+  accent and font come from your Omarchy theme, and the icons from the same place the Omarchy dock
+  gets them. Switch theme and it changes too.
 
 On a Mac keyboard running Omarchy, Super is ⌘ and Alt is Option.
 

@@ -13,6 +13,11 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+  // Text as HTML, its arrows drawn: ↓ turned to point each way.
+  const TURN = { '↓': 0, '←': 90, '↑': 180, '→': 270 };
+  const html = (text) => esc(text).replace(/[←→↑↓]/g, (c) =>
+    `<svg class="arrow" viewBox="0 0 24 24" aria-label="${c}"><path transform="rotate(${TURN[c]} 12 12)" d="M12 3v18M4.5 13.5 12 21l7.5-7.5"/></svg>`);
+
   // ---- The strip's own words (i18n/en.json) -------------------------------------------------
   const fill = (text, ...args) => args.reduce((out, value, i) => out.replace('%' + (i + 1), value), text);
   const t = (key) => (typeof STRINGS[key] === 'string' ? STRINGS[key] : key);
@@ -32,7 +37,27 @@
     music: tileBg('#ff3dc7', '#9b2c8f') + '<path d="M27 42V20l17-4v22" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><circle cx="23" cy="42" r="5" fill="#fff"/><circle cx="40" cy="38" r="5" fill="#fff"/>',
     calculator: tileBg('#4a4a55', '#2a2a31') + '<rect x="19" y="13" width="26" height="38" rx="4" fill="#1a1a1f"/><rect x="22" y="16" width="20" height="8" rx="2" fill="#9be7b2"/><g fill="#ececf0"><rect x="22" y="28" width="5" height="5" rx="1"/><rect x="29.5" y="28" width="5" height="5" rx="1"/><rect x="22" y="35" width="5" height="5" rx="1"/><rect x="29.5" y="35" width="5" height="5" rx="1"/><rect x="22" y="42" width="5" height="5" rx="1"/><rect x="29.5" y="42" width="5" height="5" rx="1"/></g><rect x="37" y="28" width="5" height="19" rx="1" fill="#f0a03c"/>',
   };
-  const icon = (key) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[key] || ICONS.files}</svg>`;
+  // The other themes' icon sets: the same six signs, drawn another way in each.
+  const SIGNS = {
+    terminal: ['green', 'M18 23l10 9-10 9M33 42h13'],
+    browser: ['blue', 'M32 17a15 15 0 1 0 0 30a15 15 0 1 0 0-30M32 17c-9 9-9 21 0 30M32 17c9 9 9 21 0 30M17 32h30'],
+    files: ['orange', 'M16 44V21h11l4 5h17v18z'],
+    notes: ['yellow', 'M20 16h24v32H20zM26 25h12M26 32h12M26 39h7'],
+    music: ['magenta', 'M27 42V21l17-4v21M27 42a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0M44 38a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0'],
+    calculator: ['red', 'M20 15h24v34H20zM26 23h12M26 32h2M36 32h2M26 41h2M36 41h2'],
+  };
+  const sign = (d, ink, transform = '') => `<path d="${d}" transform="${transform}" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ICON_SETS = {
+    'catppuccin-latte': (ink, d) => `<circle cx="32" cy="32" r="28" fill="${ink}"/>` + sign(d, '#fff', 'translate(3.2 3.2) scale(0.9)'),
+    gruvbox: (ink, d) => sign(d, ink, 'translate(-11.2 -11.2) scale(1.35)'),
+    'tokyo-night': (ink, d) => `<rect x="5" y="5" width="54" height="54" rx="12" fill="${ink}" fill-opacity="0.16" stroke="${ink}" stroke-width="2.5"/>` + sign(d, ink),
+  };
+  let theme = '';
+  const icon = (key) => {
+    const [ink, d] = SIGNS[key] || SIGNS.files;
+    const drawn = ICON_SETS[theme] ? ICON_SETS[theme](`var(--t-${ink})`, d) : ICONS[key] || ICONS.files;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">${drawn}</svg>`;
+  };
   const APPS = {
     terminal: 'Terminal', browser: 'Browser', files: 'Files', notes: 'Notes', music: 'Music', calculator: 'Calculator',
   };
@@ -274,7 +299,7 @@
       const parent = sel && state.windowIndex >= 0 ? ' parent' : '';
       return `<div class="sw-tile${sel ? ' sel' : ''}${parent}" data-index="${i}" title="${esc(labelFor(item))}">${icon(item.windows[0].key)}${badge}${dot}</div>`;
     }).join('');
-    let html = `<div class="sw-card"><div class="sw-tiles">${tiles}</div><div class="sw-label">${esc(labelFor(selectedEntry()))}</div></div>`;
+    let strip = `<div class="sw-card"><div class="sw-tiles">${tiles}</div><div class="sw-label">${esc(labelFor(selectedEntry()))}</div></div>`;
     if (listed.length > 1) {
       const target = selectedWindow();
       const cells = listed.map((w, i) => {
@@ -286,14 +311,14 @@
           + `<div class="sw-frame"><div class="sw-preview">${preview}</div></div>`
           + `<div class="sw-title">${esc(w.title || nameFor(selectedEntry()))}</div><div class="sw-where">${esc(where)}</div></div>`;
       }).join('');
-      html += `<div class="sw-row"><span class="sw-notch"></span><div class="sw-cells">${cells}</div>`
+      strip += `<div class="sw-row"><span class="sw-notch"></span><div class="sw-cells">${cells}</div>`
         + `<div class="sw-detail">${esc(target ? target.title : '')}</div></div>`;
     }
     if (state.helpShown) {
-      html += `<div class="sw-help"><div class="sw-help-keys">${esc(t('help.keys'))}</div>`
+      strip += `<div class="sw-help"><div class="sw-help-keys">${html(t('help.keys'))}</div>`
         + `<div class="sw-help-version">${esc(fill(t('help.version'), VERSION))}</div></div>`;
     }
-    switcher.innerHTML = html;
+    switcher.innerHTML = strip;
 
     // Previews: each pretend window is drawn at 640 x 400, scaled into its frame.
     for (const preview of switcher.querySelectorAll('.sw-preview')) {
@@ -402,12 +427,22 @@
     step(state.mode, event.deltaY > 0 || event.deltaX > 0 ? 1 : -1);
   }, { passive: false });
 
+  // Another theme: its colours (stage.css) and its icons.
+  function setTheme(name) {
+    theme = name;
+    screen.dataset.theme = name;
+    renderDesk();
+    render();
+  }
+
   // ---- Start ---------------------------------------------------------------------------------
   scale();
   renderDesk();
 
+  const query = new URLSearchParams(location.search);
+  if (query.has('theme')) setTheme(query.get('theme'));
   // ?still: the strip open on Terminal with its second window picked (the link-preview image).
-  if (new URLSearchParams(location.search).has('still')) {
+  if (query.has('still')) {
     step('all', 1);
     select(state.entries.findIndex((e) => e.key === 'terminal'));
     reveal();
@@ -419,11 +454,11 @@
   const hud = $('#hud');
   const caption = $('#caption');
   const pointer = $('#pointer');
-  const cap = (k) => `<span class="cap${k.down ? ' down' : ''}${k.mouse ? ' mouse' : ''}${k.glyph ? ' glyph' : ''}">${esc(k.label)}</span>`;
+  const cap = (k) => `<span class="cap${k.down ? ' down' : ''}${k.mouse ? ' mouse' : ''}${k.glyph ? ' glyph' : ''}">${html(k.label)}</span>`;
   window.stage = {
     // keys: [{ label, down, mouse, glyph }], shown joined by "+" (glyph: a one-character key, drawn bigger)
     keys(keys) { hud.innerHTML = keys.map(cap).join('<span class="plus">+</span>'); },
-    caption(text) { caption.textContent = text || ''; },
+    caption(text) { caption.innerHTML = html(text || ''); },
     // The caption and the keys along the bottom instead, out of the help's way.
     low(on) { $('.overlay').classList.toggle('low', on); },
     pointer(x, y, shown = true, clicking = false) {
@@ -433,6 +468,7 @@
       pointer.style.top = `${y - box.top}px`;
       pointer.classList.toggle('click', clicking);
     },
+    theme: setTheme,
     // Where things are, for the recorder to aim the mouse.
     centerOf(selector) {
       const box = document.querySelector(selector)?.getBoundingClientRect();
