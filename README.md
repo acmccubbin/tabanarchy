@@ -80,7 +80,6 @@ TABANARCHY = { alt_tab = false }
 
    ```bash
    omarchy plugin add https://github.com/acmccubbin/tabanarchy --enable
-   omarchy restart shell
    ```
 
 2. Load its key bindings: add these lines at the end of `~/.config/hypr/bindings.lua`. The check
@@ -100,7 +99,9 @@ TABANARCHY = { alt_tab = false }
    omarchy hook install post-update ~/.config/omarchy/plugins/tabanarchy/tools/tabanarchy-update-check
    ```
 
-Update with `omarchy plugin update tabanarchy`.
+Update with `omarchy plugin update tabanarchy`. The new version starts running the next time you
+log in; until then the shell keeps the old one. `omarchy restart shell` starts it sooner, but see
+"Restarting the shell" under Good to know first.
 
 From a clone instead: `tools/install-local.sh` copies the plugin into
 `~/.config/omarchy/plugins/tabanarchy`, enables it, restarts the shell and installs the update
@@ -132,6 +133,16 @@ Changes apply the next time the strip opens.
   of Omarchy's dock code Tabanarchy copies (app matching and icons) haven't changed. As a
   post-update hook it stays silent unless something is wrong, then sends a notification saying
   what. It never fails the update. Run it by hand at any time.
+- **Restarting the shell** can take minutes on Omarchy 4.6.1 and earlier if the shell has been
+  running for a day or more, and can leave you without a bar
+  ([omarchy#19408](https://github.com/omacom/omarchy/issues/19408), with or without plugins).
+  Your windows are safe. This waits for the old shell to finish and starts a new one:
+
+  ```bash
+  while pgrep -f '^quickshell .*/shell$' >/dev/null; do sleep 1; done
+  hyprctl dispatch 'hl.dsp.exec_cmd("omarchy-launch-shell")'
+  ```
+
 - **Previews** are stills taken when the window row appears. A window that can't be captured,
   such as a minimized one, shows its app's icon.
 - **Minimized windows** (Omarchy's `special:minimized` workspace) are offered by Super+Tab, as

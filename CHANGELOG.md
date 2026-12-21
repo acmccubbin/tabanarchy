@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-21)
 
+No change to the switcher itself.
+
+- Installing no longer asks for a shell restart: `omarchy plugin add ... --enable` is enough.
+- The README says that an update starts running at the next login, and what to do if restarting
+  the shell leaves you without a bar (an Omarchy bug, omarchy#19408).
+- `tools/install-local.sh` copes with a shell that is slow to exit: it waits for it and then
+  starts the new one. It also makes the shell look for new plugins before enabling Tabanarchy,
+  so a first install works.
+- The scripts in `tools/` are executable in a fresh clone.
 - The project page shows a short video of Tabanarchy in use, with the keys and the mouse on
   screen, instead of the interactive pretend desktop. The README and the plugin marketplace get
   the same as `preview.gif`. `tools/make-media` films all three (and the page's link preview)

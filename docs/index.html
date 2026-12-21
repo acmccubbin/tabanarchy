@@ -113,8 +113,7 @@
         <p>Omarchy's plugin command fetches it, checks it and switches it on.</p>
         <div class="code-head"><span>terminal</span><span class="actions"><button class="chip copy-code" type="button">Copy</button></span></div>
         <!-- sync:install-1 -->
-<pre class="code"><code>omarchy plugin add https://github.com/acmccubbin/tabanarchy --enable
-omarchy restart shell</code></pre>
+<pre class="code"><code>omarchy plugin add https://github.com/acmccubbin/tabanarchy --enable</code></pre>
         <!-- /sync:install-1 -->
         <p class="muted">Like every shell plugin, it runs inside Omarchy's shell as you, unsandboxed: read the code first if you like, as <code>omarchy plugin add</code> suggests.</p>
       </li>
@@ -138,6 +137,7 @@ if present then present:close() dofile(tabanarchy) end</code></pre>
         <!-- /sync:install-3 -->
       </li>
     </ol>
+    <p><b>Updating:</b> <code>omarchy plugin update tabanarchy</code>. The new version starts running the next time you log in.</p>
     <div class="callout">
       <b>Changed your mind?</b> Delete the loader lines from <code>bindings.lua</code> and Omarchy's
       own keys are back at once. Then <code>omarchy plugin remove tabanarchy</code>, and
